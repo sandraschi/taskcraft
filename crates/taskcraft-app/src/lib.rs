@@ -847,15 +847,14 @@ impl TaskCraftApp {
 
                         if ui
                             .add(
-                                egui::Button::new("Search or command...")
-                                    .min_size(egui::vec2(220.0, 28.0)),
+                                egui::Button::new("Search (Ctrl+K)...")
+                                    .min_size(egui::vec2(150.0, 28.0)),
                             )
                             .on_hover_text("Open command palette (Ctrl+K)")
                             .clicked()
                         {
                             open_palette = true;
                         }
-                        widgets::key_hint(ui, "Ctrl+K");
                     });
                 },
                 |ui| {
