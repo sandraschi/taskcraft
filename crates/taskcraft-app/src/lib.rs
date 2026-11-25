@@ -179,6 +179,7 @@ impl TaskCraftApp {
     }
 
     pub fn render_embedded(&mut self, ui: &mut egui::Ui) {
+        self.settings.dark = ui.visuals().dark_mode;
         self.render_body(ui, false);
     }
 
