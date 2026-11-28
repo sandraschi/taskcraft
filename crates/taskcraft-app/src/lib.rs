@@ -2655,10 +2655,16 @@ impl App {
             lang_de: self.settings.lang != "en",
             file: self.file_items(),
             view: vec![
-                Item::action(bookend::t(self.settings.lang != "en", "Tafel", "Board"), "view.board")
-                    .checked(self.current_view == ActiveView::Board),
-                Item::action(bookend::t(self.settings.lang != "en", "Tabelle", "Table"), "view.table")
-                    .checked(self.current_view == ActiveView::Table),
+                Item::action(
+                    bookend::t(self.settings.lang != "en", "Tafel", "Board"),
+                    "view.board",
+                )
+                .checked(self.current_view == ActiveView::Board),
+                Item::action(
+                    bookend::t(self.settings.lang != "en", "Tabelle", "Table"),
+                    "view.table",
+                )
+                .checked(self.current_view == ActiveView::Table),
                 Item::action(
                     bookend::t(self.settings.lang != "en", "Meilensteine", "Milestones"),
                     "view.milestones",
@@ -2704,7 +2710,11 @@ impl App {
             .key(cmd, egui::Key::N)
             .key_text("Ctrl+N"),
             Item::action(
-                bookend::t(de, "Vorgänge als CSV exportieren...", "Export Issues as CSV..."),
+                bookend::t(
+                    de,
+                    "Vorgänge als CSV exportieren...",
+                    "Export Issues as CSV...",
+                ),
                 "file.export_csv",
             )
             .key(cmd, egui::Key::E)
@@ -2732,10 +2742,13 @@ impl App {
         let insert = Menu::new(
             bookend::t(de, "Einfügen", "Insert"),
             vec![
-                Item::action(bookend::t(de, "Neuer Vorgang...", "New Issue..."), "insert.issue")
-                    .key(cmd_shift, egui::Key::I)
-                    .key_text("Ctrl+Shift+I")
-                    .enabled(project),
+                Item::action(
+                    bookend::t(de, "Neuer Vorgang...", "New Issue..."),
+                    "insert.issue",
+                )
+                .key(cmd_shift, egui::Key::I)
+                .key_text("Ctrl+Shift+I")
+                .enabled(project),
                 Item::action(
                     bookend::t(de, "Neuer Meilenstein...", "New Milestone..."),
                     "insert.milestone",
@@ -2771,9 +2784,12 @@ impl App {
             vec![
                 Item::sub(bookend::t(de, "Verschieben nach", "Move To"), moves).enabled(issue),
                 Item::sub(bookend::t(de, "Priorität", "Priority"), priorities).enabled(issue),
-                Item::action(bookend::t(de, "Felder bearbeiten...", "Edit Fields..."), "modify.edit")
-                    .enabled(issue)
-                    .hint(pick_issue),
+                Item::action(
+                    bookend::t(de, "Felder bearbeiten...", "Edit Fields..."),
+                    "modify.edit",
+                )
+                .enabled(issue)
+                .hint(pick_issue),
                 Item::action(
                     bookend::t(de, "Im Inspektor öffnen", "Open in Inspector"),
                     "modify.inspect",
@@ -2800,13 +2816,16 @@ impl App {
                     "cmd.palette",
                 )
                 .key_text("Ctrl+K"),
-                Item::action(bookend::t(de, "Demo-Daten laden", "Seed Demo Data"), "cmd.demo_seed")
-                    .enabled(self.projects.is_empty())
-                    .hint(bookend::t(
-                        de,
-                        "Nur bei leerer Datenbank.",
-                        "Only on an empty database.",
-                    )),
+                Item::action(
+                    bookend::t(de, "Demo-Daten laden", "Seed Demo Data"),
+                    "cmd.demo_seed",
+                )
+                .enabled(self.projects.is_empty())
+                .hint(bookend::t(
+                    de,
+                    "Nur bei leerer Datenbank.",
+                    "Only on an empty database.",
+                )),
             ],
         );
         vec![insert, modify, commands]
