@@ -124,6 +124,43 @@ fn inbox_creates_issues_from_other_apps() {
     let _ = std::fs::remove_dir_all(c.bus.root());
 }
 
+#[test]
+fn inbox_files_task_requests_from_any_craft() {
+    let mut c = ctx("request");
+    call(
+        &mut c,
+        "task_project_create",
+        json!({ "key": "OPS", "name": "Ops" }),
+    )
+    .unwrap();
+    c.bus
+        .emit(
+            "billcraft",
+            APP,
+            "task.requested",
+            json!({ "title": "Book refund for Ticketshop T-1", "description": "Invoice canceled.",
+                    "priority": "high", "due_date": "2026-12-04", "labels": ["refund"] }),
+        )
+        .unwrap();
+    c.bus
+        .emit(
+            "smbcraft",
+            APP,
+            "task.requested",
+            json!({ "description": "no title" }),
+        )
+        .unwrap();
+    let r = call(&mut c, "task_inbox_drain", json!({})).unwrap();
+    assert_eq!(r["created"].as_array().map(Vec::len), Some(1), "{r}");
+    assert_eq!(r["rejected"].as_array().map(Vec::len), Some(1), "{r}");
+    let i = call(&mut c, "task_issue_show", json!({ "issue": "OPS-1" })).unwrap();
+    assert_eq!(i["title"], "Book refund for Ticketshop T-1");
+    assert_eq!(i["priority"], "high");
+    assert_eq!(i["due_date"], "2026-12-04");
+    assert_eq!(i["history"][0]["actor"], "bus:billcraft");
+    let _ = std::fs::remove_dir_all(c.bus.root());
+}
+
 fn git(dir: &std::path::Path, args: &[&str]) {
     let ok = Proc::new("git")
         .arg("-C")

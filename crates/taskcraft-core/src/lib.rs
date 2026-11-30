@@ -696,6 +696,36 @@ fn issue_from_event(
             labels: vec!["contract".into()],
             ..Default::default()
         },
+        // Generic request from another craft: BillCraft refunds, SMBCraft
+        // workflows. Only the title is required.
+        "task.requested" => NewIssue {
+            project: default_project(t, p)?,
+            title: s(p, "title")?.trim().to_string(),
+            description: match opt_s(p, "description") {
+                Some(d) => format!("Requested by {source}.\n\n{d}"),
+                None => format!("Requested by {source}."),
+            },
+            status: Some(Status::Todo),
+            priority: Some(
+                opt_s(p, "priority")
+                    .map(|v| Priority::parse(&v).map_err(e))
+                    .transpose()?
+                    .unwrap_or(Priority::Medium),
+            ),
+            assignee: opt_s(p, "assignee"),
+            due_date: opt_date(p, "due_date")?,
+            labels: p
+                .get("labels")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            ..Default::default()
+        },
         other => return Err(format!("taskcraft does not handle event kind {other}")),
     };
     t.create_issue(&n, &format!("bus:{source}"))
@@ -878,7 +908,7 @@ pub fn tools() -> Vec<Value> {
         tool("task_milestone_close", "Close a milestone.", json!({ "project": {"type":"string"}, "title": {"type":"string"} }), &["project", "title"]),
         tool("task_board", "Kanban lanes for a project: cards per status, points, blocked flags.", json!({ "project": {"type":"string"} }), &["project"]),
         tool("task_git_sync", "Read the project repo's git log, link commits mentioning KEY-n, close issues on 'closes/fixes/resolves KEY-n'. Needs --allow-path covering the repo.", json!({ "project": {"type":"string"}, "max": {"type":"integer"} }), &["project"]),
-        tool("task_inbox_drain", "Turn events from other craft apps (deskcraft ticket.escalated, contractcraft contract.deadline) into issues; teamcraft capacity.changed is stored per week and shown in task_status.", json!({}), &[]),
+        tool("task_inbox_drain", "Turn events from other craft apps (deskcraft ticket.escalated, contractcraft contract.deadline, task.requested from billcraft, smbcraft or any craft: title, description, priority, assignee, due_date, labels) into issues; teamcraft capacity.changed is stored per week and shown in task_status.", json!({}), &[]),
         tool("task_demo_seed", "Fill an EMPTY tracker with a labelled demo project.", json!({}), &[]),
         tool("task_person_list", "People (assignees, comment authors, mention targets) with their @handles.", json!({ "include_inactive": {"type":"boolean"} }), &[]),
         tool("task_person_add", "Add a person. handle (2-32 of a-z 0-9 . _ -) is derived from the name when omitted; teamcraft_code links the teamcraft employee.", json!({ "display_name": {"type":"string"}, "handle": {"type":"string"}, "teamcraft_code": {"type":"string"} }), &["display_name"]),

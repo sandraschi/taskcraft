@@ -21,7 +21,7 @@ is out of date. Every tool is also a CLI verb (`taskcraft --help`). Dotted names
 | `task_milestone_close` | Close a milestone. | `project`, `title` | - |
 | `task_board` | Kanban lanes for a project: cards per status, points, blocked flags. | `project` | - |
 | `task_git_sync` | Read the project repo's git log, link commits mentioning KEY-n, close issues on 'closes/fixes/resolves KEY-n'. Needs --allow-path covering the repo. | `project` | `max` |
-| `task_inbox_drain` | Turn events from other craft apps (deskcraft ticket.escalated, contractcraft contract.deadline) into issues; teamcraft capacity.changed is stored per week and shown in task_status. | - | - |
+| `task_inbox_drain` | Turn events from other craft apps (deskcraft ticket.escalated, contractcraft contract.deadline, task.requested from billcraft, smbcraft or any craft: title, description, priority, assignee, due_date, labels) into issues; teamcraft capacity.changed is stored per week and shown in task_status. | - | - |
 | `task_demo_seed` | Fill an EMPTY tracker with a labelled demo project. | - | - |
 | `task_person_list` | People (assignees, comment authors, mention targets) with their @handles. | - | `include_inactive` |
 | `task_person_add` | Add a person. handle (2-32 of a-z 0-9 . _ -) is derived from the name when omitted; teamcraft_code links the teamcraft employee. | `display_name` | `handle`, `teamcraft_code` |
