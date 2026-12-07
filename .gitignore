@@ -9,3 +9,7 @@
 !crates/taskcraft-store/tests/fixtures/v1.db
 *.csv
 dist/
+
+# editor and agent backup files
+*.bak-*
+*.bak_*
