@@ -1,5 +1,17 @@
 # taskcraft PRD
 
+## Part 1: What TaskCraft Is (For Founders & Friends)
+
+Small teams of one to ten people need a clear shared to-do list that connects everyday business work — like filing an employee registration, fixing a customer bug, or shipping a release — without drowning in complex enterprise project-management boards.
+
+**TaskCraft** is a fast, local-first task and issue tracker designed for small teams. You organize work by project and priority, link engineering tasks directly to code commits, and automatically receive incoming action items from your other backoffice apps (like first-30-days founding tasks from SetupCraft or customer bugs escalated from DeskCraft).
+
+**What TaskCraft deliberately does not do:** It does not force heavy corporate Scrum ceremonies, charge per-user cloud fees, or lock your task history on someone else's server.
+
+---
+
+## Part 2: Engineering & Acceptance Specification
+
 ## What it is
 
 A local-first issue tracker for a 1-10 person team (Linear / Jira / Asana replacement for the small case), with git commit linking and inputs from the other back-office craft apps. Pure Rust, ArtCraft pattern. Suite plan: `BACKOFFICE_CRAFT_SUITE.md`, section 4.2.
