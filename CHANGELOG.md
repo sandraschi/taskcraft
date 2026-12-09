@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- German throughout the app window: toolbar, navigation, filters, board columns and lanes, the issues table, milestones, git sync, the inspector, the dialogs and every toast come from `crates/taskcraft-app/i18n/de.tsv` (English-keyed, craft-i18n format) through `craft_biz_ui::catalog`. New `TaskCraftApp::set_lang_de` so SMBCraft can pass its language in. A test fails when a looked-up text has no German entry. The repository-path hint no longer shows a machine-specific `D:/Dev/repos` path.
 - Epics, stories and subtasks (Tier 5). Issues have a kind (epic, story, task, bug, subtask) and an optional parent in the same project. `task_issue_reparent` / `taskcraft reparent BC-7 BC-11` (or `--detach`); `--kind` and `--parent` on `new`, `--kind` on `update`. Cycles, epics with a parent, anything under a subtask and cross-project parents are refused.
 - `task_issue_show` returns the children and a rollup: points and percent done over all descendants (canceled excluded; by issue count when nothing has points).
 - Desktop inspector: kind pill and selector, parent link with Set Parent / Detach, clickable children, rollup progress bar.

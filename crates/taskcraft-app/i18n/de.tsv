@@ -1,0 +1,214 @@
+# Deutsch (de) catalog for TaskCraft (taskcraft-app).
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  usually empty. `{name}` placeholders must appear in both columns (in any order).
+#   escapes  \n  \t  \\  inside a column.
+# Same format as storytold/craft-i18n; read by craft_biz_ui::catalog.
+	{est} pts	{est} Pkt.
+	Due {due}	Fällig {due}
+	Blocked by {blockers} issue(s)	Blockiert durch {blockers} Aufgabe(n)
+	Select a project first	Wählen Sie zuerst ein Projekt aus
+	Title cannot be empty	Der Titel darf nicht leer sein
+	issue	Aufgabe
+	Created issue {key}	Aufgabe {key} angelegt
+	Create issue failed: {e}	Anlegen der Aufgabe fehlgeschlagen: {e}
+	Project key and name are required	Projektschlüssel und Name sind erforderlich
+	Project {key} created	Projekt {key} angelegt
+	Create project failed: {e}	Anlegen des Projekts fehlgeschlagen: {e}
+	Milestone title is required	Der Titel des Meilensteins ist erforderlich
+	Milestone '{title}' created	Meilenstein '{title}' angelegt
+	Create milestone failed: {e}	Anlegen des Meilensteins fehlgeschlagen: {e}
+	Force moved {issue} -> {status}	{issue} erzwungen verschoben -> {status}
+	Moved {issue} -> {status}	{issue} verschoben -> {status}
+	Move failed: {e}	Verschieben fehlgeschlagen: {e}
+	Updated {issue_key}	{issue_key} aktualisiert
+	Update failed: {e}	Aktualisieren fehlgeschlagen: {e}
+	Target issue is required	Zielaufgabe ist erforderlich
+	Linked {source} {relation} {tgt}	{source} {relation} {tgt} verknüpft
+	Relation failed: {e}	Beziehung fehlgeschlagen: {e}
+	{issue} is now under {p}	{issue} liegt jetzt unter {p}
+	{issue} detached from its parent	{issue} von der übergeordneten Aufgabe gelöst
+	Reparent failed: {e}	Neu zuordnen fehlgeschlagen: {e}
+	Commented on {issue}	{issue} kommentiert
+	Commented on {issue}; nobody is called {unknown}	{issue} kommentiert; niemand heißt {unknown}
+	Comment failed: {e}	Kommentar fehlgeschlagen: {e}
+	Deleted comment #{comment}	Kommentar #{comment} gelöscht
+	Delete failed: {e}	Löschen fehlgeschlagen: {e}
+	Removed relation with {target}	Beziehung zu {target} entfernt
+	Remove relation failed: {e}	Entfernen der Beziehung fehlgeschlagen: {e}
+	Git sync complete: {commits} scanned, {linked} linked, {closed} closed	Git-Abgleich fertig: {commits} geprüft, {linked} verknüpft, {closed} geschlossen
+	Git sync failed: {e}	Git-Abgleich fehlgeschlagen: {e}
+	Database seeded with demo issues and projects	Datenbank mit Demo-Aufgaben und -Projekten befüllt
+	Demo seed failed: {e}	Demo-Befüllung fehlgeschlagen: {e}
+	Project:	Projekt:
+	Select Project	Projekt wählen
+	+ New	+ Neu
+	Create a new project	Neues Projekt anlegen
+	Search (Ctrl+K)...	Suchen (Strg+K)...
+	Open command palette (Ctrl+K)	Befehlspalette öffnen (Strg+K)
+	+ New Issue	+ Neue Aufgabe
+	Refresh	Aktualisieren
+	Reload board & data	Tafel und Daten neu laden
+	Signals {count}	Signale {count}
+	Fleet cross-app bus events	Bus-Ereignisse zwischen den Apps
+	Demo Seed	Demo befüllen
+	Seed sample projects and cards	Beispielprojekte und -karten anlegen
+	Data refreshed	Daten aktualisiert
+	Project {k}	Projekt {k}
+	Workspace	Arbeitsbereich
+	Kanban Board	Kanban-Tafel
+	Issues Table	Aufgabentabelle
+	Milestones	Meilensteine
+	Git Sync	Git-Abgleich
+	Activity Log	Aktivitätsprotokoll
+	Quick Switch	Schnellwechsel
+	Actor: {actor}	Bearbeiter: {actor}
+	Project: {project} | {all_issues} issues ({cards} cards) | DB: OK	Projekt: {project} | {all_issues} Aufgaben ({cards} Karten) | DB: OK
+	Filter board...	Tafel filtern...
+	All Priorities	Alle Prioritäten
+	Priority	Priorität
+	All Assignees	Alle Zuständigen
+	Assignee	Zuständig
+	Lanes: None	Bahnen: keine
+	Lanes: Priority	Bahnen: Priorität
+	Lanes: Assignee	Bahnen: Zuständig
+	Swimlanes	Bahnen
+	Clear Filters	Filter zurücksetzen
+	Showing {cards} cards	{cards} Karten angezeigt
+	To Do	Zu erledigen
+	In Progress	In Arbeit
+	In Review	In Prüfung
+	Done	Erledigt
+	Canceled	Abgebrochen
+	Urgent Priority	Priorität dringend
+	High Priority	Priorität hoch
+	Medium Priority	Priorität mittel
+	Low Priority	Priorität niedrig
+	Issue is blocked by an open dependency. Use Force Move in Inspector if permitted.	Die Aufgabe ist durch eine offene Abhängigkeit blockiert. Verwenden Sie im Inspektor 'Erzwungen verschieben', falls erlaubt.
+	Move refused for {card} -> {to}: {reason}	Verschieben von {card} -> {to} abgelehnt: {reason}
+	Key	Schlüssel
+	Title	Titel
+	Milestone	Meilenstein
+	Pts	Pkt.
+	Due	Fällig
+	Blockers	Blocker
+	Blocked ({blockers})	Blockiert ({blockers})
+	Total: {all_issues} issues	Gesamt: {all_issues} Aufgaben
+	Milestones & Burn-up	Meilensteine & Burn-up
+	+ New Milestone	+ Neuer Meilenstein
+	No Milestones Defined	Keine Meilensteine angelegt
+	Create a milestone to group issues, track story point progress, and see burn-up velocity.	Legen Sie einen Meilenstein an, um Aufgaben zu bündeln, den Fortschritt der Story Points zu verfolgen und die Burn-up-Geschwindigkeit zu sehen.
+	Open	Offen
+	Closed	Geschlossen
+	Due: {due}	Fällig: {due}
+	Close Milestone	Meilenstein schließen
+	Closed milestone '{title}'	Meilenstein '{title}' geschlossen
+	Issues: {issues_done} / {issues_total} ({percent}%)	Aufgaben: {issues_done} / {issues_total} ({percent} %)
+	Story Points: {points_done} / {points_total} ({percent}%)	Story Points: {points_done} / {points_total} ({percent} %)
+	Assigned Issues:	Zugeordnete Aufgaben:
+	No issues assigned to this milestone yet.	Diesem Meilenstein sind noch keine Aufgaben zugeordnet.
+	Git Sync & Commit History	Git-Abgleich & Commit-Verlauf
+	Scan Git Commits	Git-Commits prüfen
+	No repository path configured for this project	Für dieses Projekt ist kein Repository-Pfad eingestellt
+	Never synced	Noch nie abgeglichen
+	Configured Repository:	Eingestelltes Repository:
+	Last Synced Commit:	Zuletzt abgeglichener Commit:
+	Git sync reads the repository commit log (read-only) and finds issue mentions like 'fixes OPS-12' or 'closes KEY-5'. It links commits idempotently and advances issue status.	Der Git-Abgleich liest das Commit-Protokoll des Repositorys (nur lesend) und findet Erwähnungen wie 'fixes OPS-12' oder 'closes KEY-5'. Er verknüpft Commits nur einmal und setzt den Status der Aufgaben weiter.
+	Recently Linked Commits	Zuletzt verknüpfte Commits
+	No Git Commits Linked	Keine Git-Commits verknüpft
+	Click 'Scan Git Commits' above to scan commit messages in the project repository for issue references.	Klicken Sie oben auf 'Git-Commits prüfen', um die Commit-Nachrichten im Projekt-Repository nach Aufgabenverweisen zu durchsuchen.
+	Closes	Schließt
+	Mentions	Erwähnt
+	Project Audit Log & Event Stream	Prüfprotokoll & Ereignisse des Projekts
+	Refresh Log	Protokoll aktualisieren
+	No Events Recorded	Keine Ereignisse aufgezeichnet
+	Every mutation (status move, field update, relation change) records an immutable event here.	Jede Änderung (Statuswechsel, Feldänderung, Beziehungsänderung) zeichnet hier ein unveränderliches Ereignis auf.
+	No issue selected	Keine Aufgabe ausgewählt
+	Issue {key}	Aufgabe {key}
+	Close	Schließen
+	Mark as Done	Als erledigt markieren
+	Reopen (To Do)	Wieder öffnen (Zu erledigen)
+	Force Move...	Erzwungen verschieben...
+	Bypass dependency locks if blocked	Sperren durch Abhängigkeiten umgehen, falls blockiert
+	Title:	Titel:
+	Save Title	Titel speichern
+	Change Status:	Status ändern:
+	Priority:	Priorität:
+	Assignee:	Zuständig:
+	Set	Setzen
+	Clear	Leeren
+	Due Date:	Fälligkeitsdatum:
+	Today	Heute
+	Milestone:	Meilenstein:
+	Remove label	Label entfernen
+	New label	Neues Label
+	+ Add Label	+ Label hinzufügen
+	Description:	Beschreibung:
+	Save Description	Beschreibung speichern
+	Hierarchy	Hierarchie
+	Kind:	Art:
+	Parent:	Übergeordnet:
+	Detach	Lösen
+	none	keine
+	Parent KEY-n	Übergeordnet KEY-n
+	Set Parent	Übergeordnete setzen
+	Children:	Untergeordnet:
+	{points_done} of {points} points done ({percent_done}%) across {issues} issues	{points_done} von {points} Punkten erledigt ({percent_done} %) über {issues} Aufgaben
+	{issues_done} of {issues} issues done ({percent_done}%)	{issues_done} von {issues} Aufgaben erledigt ({percent_done} %)
+	Relations & Dependencies	Beziehungen & Abhängigkeiten
+	Gated: Blocked by open issues:	Gesperrt: blockiert durch offene Aufgaben:
+	Click to inspect blocker	Klicken, um den Blocker anzusehen
+	(must finish before moving to progress/done)	(muss fertig sein, bevor nach In Arbeit oder Erledigt verschoben wird)
+	No relations linked to this issue.	Mit dieser Aufgabe sind keine Beziehungen verknüpft.
+	Blocks	Blockiert
+	Relates to	Bezieht sich auf
+	Duplicates	Doppelt zu
+	Jump to issue	Zur Aufgabe springen
+	Unlink relation	Beziehung lösen
+	Add Relation:	Beziehung hinzufügen:
+	Relates To	Bezieht sich auf
+	Target KEY-n	Ziel KEY-n
+	+ Link	+ Verknüpfen
+	Linked Commits	Verknüpfte Commits
+	No git commits linked to this issue.	Mit dieser Aufgabe sind keine Git-Commits verknüpft.
+	Mention	Erwähnung
+	Comments ({live})	Kommentare ({live})
+	Watching: {names}	Beobachtet von: {names}
+	edited	bearbeitet
+	Deleted	Gelöscht
+	Delete	Löschen
+	Write a comment. @handle mentions someone.	Kommentar schreiben. @name erwähnt jemanden.
+	Post Comment	Kommentar senden
+	Audit History	Prüfverlauf
+	No history records	Keine Verlaufseinträge
+	Create New Issue	Neue Aufgabe anlegen
+	Title (required):	Titel (Pflicht):
+	Pts:	Pkt.:
+	Labels (comma separated):	Labels (durch Komma getrennt):
+	bug, backend, urgent	bug, backend, dringend
+	Create Issue	Aufgabe anlegen
+	Cancel	Abbrechen
+	Create New Project	Neues Projekt anlegen
+	Project Key (e.g. OPS, TC):	Projektschlüssel (z. B. OPS, TC):
+	Project Name:	Projektname:
+	Repository Path (optional):	Repository-Pfad (optional):
+	path/to/your/repository	pfad/zu/ihrem/repository
+	Create Project	Projekt anlegen
+	Create New Milestone	Neuen Meilenstein anlegen
+	Milestone Title:	Titel des Meilensteins:
+	Due Date (optional, YYYY-MM-DD):	Fälligkeitsdatum (optional, JJJJ-MM-TT):
+	Create Milestone	Meilenstein anlegen
+	Force Status Move	Status erzwungen ändern
+	This issue has open blockers. Are you sure you want to force move {key} to '{target}'?	Diese Aufgabe hat offene Blocker. Wollen Sie {key} wirklich erzwungen nach '{target}' verschieben?
+	Notice: Forced moves are recorded with your actor in the audit trail.	Hinweis: Erzwungene Verschiebungen werden mit Ihrem Namen im Prüfprotokoll vermerkt.
+	Force Move	Erzwungen verschieben
+	Unknown tool {tool}	Unbekanntes Werkzeug {tool}
+	{tool} failed: {e}	{tool} fehlgeschlagen: {e}
+	Exported {issues} issues to {path}	{issues} Aufgaben nach {path} exportiert
+	Export failed: {e}	Export fehlgeschlagen: {e}
+	Urgent	Dringend
+	High	Hoch
+	Medium	Mittel
+	Low	Niedrig
+	Applied incoming bus signals	Eingehende Bus-Signale angewendet
+	Executed {tool_name}	{tool_name} ausgeführt
+	Could not parse tool command	Werkzeugbefehl nicht lesbar

@@ -23,6 +23,21 @@ use taskcraft_store::{
 
 const APP_NAME: &str = "TaskCraft";
 
+/// TaskCraft's German catalog (English is the key; craft-i18n format).
+static DE: std::sync::LazyLock<craft_biz_ui::catalog::Catalog> = std::sync::LazyLock::new(|| {
+    craft_biz_ui::catalog::Catalog::german(include_str!("../i18n/de.tsv"))
+});
+
+/// `en` in the selected language.
+fn tr(en: &'static str) -> &'static str {
+    DE.tr(en)
+}
+
+/// `en` in the selected language with its `{name}` placeholders filled.
+fn trf(en: &str, args: &[(&str, &dyn std::fmt::Display)]) -> String {
+    DE.trf(en, args)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaskView {
     Board,
@@ -181,6 +196,13 @@ impl TaskCraftApp {
     pub fn render_embedded(&mut self, ui: &mut egui::Ui) {
         self.settings.dark = ui.visuals().dark_mode;
         self.render_body(ui, false);
+    }
+
+    /// German (`true`) or English for this window; SMBCraft passes its
+    /// language in every frame.
+    pub fn set_lang_de(&mut self, de: bool) {
+        self.settings.lang = if de { "de" } else { "en" }.into();
+        craft_biz_ui::catalog::set_german(de);
     }
 
     fn new(ctx: Ctx, db_path: PathBuf) -> Self {
@@ -344,10 +366,10 @@ impl TaskCraftApp {
 
             let mut meta = Vec::new();
             if let Some(est) = i.estimate {
-                meta.push(format!("{est} pts"));
+                meta.push(trf("{est} pts", &[("est", &est)]));
             }
             if let Some(due) = i.due_date {
-                meta.push(format!("Due {due}"));
+                meta.push(trf("Due {due}", &[("due", &due)]));
             }
             if let Some(ref m) = i.milestone {
                 meta.push(format!("M: {m}"));
@@ -355,7 +377,10 @@ impl TaskCraftApp {
 
             let blockers = self.ctx.tracker.open_blockers(i.id).unwrap_or_default();
             let blocked = if !blockers.is_empty() {
-                Some(format!("Blocked by {} issue(s)", blockers.len()))
+                Some(trf(
+                    "Blocked by {blockers} issue(s)",
+                    &[("blockers", &blockers.len())],
+                ))
             } else {
                 None
             };
@@ -424,13 +449,13 @@ impl TaskCraftApp {
 
     fn execute_create_issue(&mut self) {
         let Some(ref p_key) = self.selected_project else {
-            self.toasts.err("Select a project first");
+            self.toasts.err(tr("Select a project first"));
             return;
         };
 
         let title = self.new_issue_title.trim();
         if title.is_empty() {
-            self.toasts.err("Title cannot be empty");
+            self.toasts.err(tr("Title cannot be empty"));
             return;
         }
 
@@ -479,15 +504,16 @@ impl TaskCraftApp {
                 let key = res
                     .get("key")
                     .and_then(|k| k.as_str())
-                    .unwrap_or("issue")
+                    .unwrap_or(tr("issue"))
                     .to_string();
-                self.toasts.ok(format!("Created issue {key}"));
+                self.toasts.ok(trf("Created issue {key}", &[("key", &key)]));
                 self.show_new_issue = false;
                 self.reload_active_data();
                 self.select_issue(&key);
             }
             Err(e) => {
-                self.toasts.err(format!("Create issue failed: {e}"));
+                self.toasts
+                    .err(trf("Create issue failed: {e}", &[("e", &e)]));
             }
         }
     }
@@ -496,7 +522,7 @@ impl TaskCraftApp {
         let key = self.new_project_key.trim().to_uppercase();
         let name = self.new_project_name.trim();
         if key.is_empty() || name.is_empty() {
-            self.toasts.err("Project key and name are required");
+            self.toasts.err(tr("Project key and name are required"));
             return;
         }
 
@@ -515,7 +541,8 @@ impl TaskCraftApp {
             },
         ) {
             Ok(_) => {
-                self.toasts.ok(format!("Project {key} created"));
+                self.toasts
+                    .ok(trf("Project {key} created", &[("key", &key)]));
                 self.show_new_project = false;
                 self.new_project_key.clear();
                 self.new_project_name.clear();
@@ -524,20 +551,21 @@ impl TaskCraftApp {
                 self.reload_projects();
             }
             Err(e) => {
-                self.toasts.err(format!("Create project failed: {e}"));
+                self.toasts
+                    .err(trf("Create project failed: {e}", &[("e", &e)]));
             }
         }
     }
 
     fn execute_create_milestone(&mut self) {
         let Some(ref p_key) = self.selected_project else {
-            self.toasts.err("Select a project first");
+            self.toasts.err(tr("Select a project first"));
             return;
         };
 
         let title = self.new_milestone_title.trim();
         if title.is_empty() {
-            self.toasts.err("Milestone title is required");
+            self.toasts.err(tr("Milestone title is required"));
             return;
         }
 
@@ -556,14 +584,16 @@ impl TaskCraftApp {
             },
         ) {
             Ok(_) => {
-                self.toasts.ok(format!("Milestone '{title}' created"));
+                self.toasts
+                    .ok(trf("Milestone '{title}' created", &[("title", &title)]));
                 self.show_new_milestone = false;
                 self.new_milestone_title.clear();
                 self.new_milestone_due.clear();
                 self.reload_active_data();
             }
             Err(e) => {
-                self.toasts.err(format!("Create milestone failed: {e}"));
+                self.toasts
+                    .err(trf("Create milestone failed: {e}", &[("e", &e)]));
             }
         }
     }
@@ -578,13 +608,22 @@ impl TaskCraftApp {
             },
         ) {
             Ok(_) => {
-                let verb = if force { "Force moved" } else { "Moved" };
-                self.toasts
-                    .ok(format!("{verb} {issue_key} -> {}", status.as_str()));
+                let to = status_label(status);
+                self.toasts.ok(if force {
+                    trf(
+                        "Force moved {issue} -> {status}",
+                        &[("issue", &issue_key), ("status", &to)],
+                    )
+                } else {
+                    trf(
+                        "Moved {issue} -> {status}",
+                        &[("issue", &issue_key), ("status", &to)],
+                    )
+                });
                 self.reload_active_data();
             }
             Err(e) => {
-                self.toasts.err(format!("Move failed: {e}"));
+                self.toasts.err(trf("Move failed: {e}", &[("e", &e)]));
                 if e.contains("blocked") {
                     self.force_move_target = Some(status);
                     self.show_force_move = true;
@@ -602,11 +641,12 @@ impl TaskCraftApp {
             },
         ) {
             Ok(_) => {
-                self.toasts.ok(format!("Updated {issue_key}"));
+                self.toasts
+                    .ok(trf("Updated {issue_key}", &[("issue_key", &issue_key)]));
                 self.reload_active_data();
             }
             Err(e) => {
-                self.toasts.err(format!("Update failed: {e}"));
+                self.toasts.err(trf("Update failed: {e}", &[("e", &e)]));
             }
         }
     }
@@ -614,7 +654,7 @@ impl TaskCraftApp {
     fn execute_add_relation(&mut self, source: &str, kind: RelationKind, target: &str) {
         let tgt = target.trim();
         if tgt.is_empty() {
-            self.toasts.err("Target issue is required");
+            self.toasts.err(tr("Target issue is required"));
             return;
         }
 
@@ -627,15 +667,19 @@ impl TaskCraftApp {
             },
         ) {
             Ok(_) => {
-                self.toasts.ok(format!(
-                    "Linked {source} {} {tgt}",
-                    kind.as_str().replace('_', " ")
+                self.toasts.ok(trf(
+                    "Linked {source} {relation} {tgt}",
+                    &[
+                        ("source", &source),
+                        ("relation", &kind.as_str().replace('_', " ")),
+                        ("tgt", &tgt),
+                    ],
                 ));
                 self.new_rel_target.clear();
                 self.reload_active_data();
             }
             Err(e) => {
-                self.toasts.err(format!("Relation failed: {e}"));
+                self.toasts.err(trf("Relation failed: {e}", &[("e", &e)]));
             }
         }
     }
@@ -653,13 +697,13 @@ impl TaskCraftApp {
             Ok(_) => {
                 self.new_parent.clear();
                 self.toasts.ok(match label {
-                    Some(p) => format!("{issue} is now under {p}"),
-                    None => format!("{issue} detached from its parent"),
+                    Some(p) => trf("{issue} is now under {p}", &[("issue", &issue), ("p", &p)]),
+                    None => trf("{issue} detached from its parent", &[("issue", &issue)]),
                 });
                 self.reload_active_data();
                 self.load_issue_detail(issue);
             }
-            Err(e) => self.toasts.err(format!("Reparent failed: {e}")),
+            Err(e) => self.toasts.err(trf("Reparent failed: {e}", &[("e", &e)])),
         }
     }
 
@@ -688,19 +732,20 @@ impl TaskCraftApp {
                     })
                     .unwrap_or_default();
                 if unknown.is_empty() {
-                    self.toasts.ok(format!("Commented on {issue}"));
+                    self.toasts
+                        .ok(trf("Commented on {issue}", &[("issue", &issue)]));
                 } else {
                     self.toasts.push(
-                        format!(
-                            "Commented on {issue}; nobody is called {}",
-                            unknown.join(", ")
+                        trf(
+                            "Commented on {issue}; nobody is called {unknown}",
+                            &[("issue", &issue), ("unknown", &unknown.join(", "))],
                         ),
                         Tone::Warn,
                     );
                 }
                 self.load_issue_detail(issue);
             }
-            Err(e) => self.toasts.err(format!("Comment failed: {e}")),
+            Err(e) => self.toasts.err(trf("Comment failed: {e}", &[("e", &e)])),
         }
     }
 
@@ -713,10 +758,11 @@ impl TaskCraftApp {
             },
         ) {
             Ok(_) => {
-                self.toasts.ok(format!("Deleted comment #{comment}"));
+                self.toasts
+                    .ok(trf("Deleted comment #{comment}", &[("comment", &comment)]));
                 self.load_issue_detail(issue);
             }
-            Err(e) => self.toasts.err(format!("Delete failed: {e}")),
+            Err(e) => self.toasts.err(trf("Delete failed: {e}", &[("e", &e)])),
         }
     }
 
@@ -730,18 +776,22 @@ impl TaskCraftApp {
             },
         ) {
             Ok(_) => {
-                self.toasts.ok(format!("Removed relation with {target}"));
+                self.toasts.ok(trf(
+                    "Removed relation with {target}",
+                    &[("target", &target)],
+                ));
                 self.reload_active_data();
             }
             Err(e) => {
-                self.toasts.err(format!("Remove relation failed: {e}"));
+                self.toasts
+                    .err(trf("Remove relation failed: {e}", &[("e", &e)]));
             }
         }
     }
 
     fn execute_git_sync(&mut self) {
         let Some(ref p_key) = self.selected_project else {
-            self.toasts.err("Select a project first");
+            self.toasts.err(tr("Select a project first"));
             return;
         };
 
@@ -759,13 +809,18 @@ impl TaskCraftApp {
                     .unwrap_or(0);
                 let linked = res.get("linked").and_then(|c| c.as_i64()).unwrap_or(0);
                 let closed = res.get("closed").and_then(|c| c.as_i64()).unwrap_or(0);
-                self.toasts.ok(format!(
-                    "Git sync complete: {commits} scanned, {linked} linked, {closed} closed"
+                self.toasts.ok(trf(
+                    "Git sync complete: {commits} scanned, {linked} linked, {closed} closed",
+                    &[
+                        ("commits", &commits),
+                        ("linked", &linked),
+                        ("closed", &closed),
+                    ],
                 ));
                 self.reload_active_data();
             }
             Err(e) => {
-                self.toasts.err(format!("Git sync failed: {e}"));
+                self.toasts.err(trf("Git sync failed: {e}", &[("e", &e)]));
             }
         }
     }
@@ -774,11 +829,11 @@ impl TaskCraftApp {
         match dispatch(&mut self.ctx, Command::DemoSeed) {
             Ok(_) => {
                 self.toasts
-                    .ok("Database seeded with demo issues and projects");
+                    .ok(tr("Database seeded with demo issues and projects"));
                 self.reload_projects();
             }
             Err(e) => {
-                self.toasts.err(format!("Demo seed failed: {e}"));
+                self.toasts.err(trf("Demo seed failed: {e}", &[("e", &e)]));
             }
         }
     }
@@ -813,12 +868,12 @@ impl TaskCraftApp {
                 Tone::Accent,
                 |ui| {
                     ui.horizontal(|ui| {
-                        let proj_lbl = ui.label(RichText::new("Project:").family(semibold()));
+                        let proj_lbl = ui.label(RichText::new(tr("Project:")).family(semibold()));
                         let current_name = selected_project_key
                             .as_ref()
                             .and_then(|k| projects.iter().find(|p| &p.key == k))
                             .map(|p| format!("{} ({})", p.name, p.key))
-                            .unwrap_or_else(|| "Select Project".to_string());
+                            .unwrap_or_else(|| tr("Select Project").to_string());
 
                         egui::ComboBox::from_id_salt("project_selector")
                             .selected_text(current_name)
@@ -836,8 +891,8 @@ impl TaskCraftApp {
                             .labelled_by(proj_lbl.id);
 
                         if ui
-                            .button("+ New")
-                            .on_hover_text("Create a new project")
+                            .button(tr("+ New"))
+                            .on_hover_text(tr("Create a new project"))
                             .clicked()
                         {
                             trigger_new_project = true;
@@ -847,10 +902,10 @@ impl TaskCraftApp {
 
                         if ui
                             .add(
-                                egui::Button::new("Search (Ctrl+K)...")
+                                egui::Button::new(tr("Search (Ctrl+K)..."))
                                     .min_size(egui::vec2(150.0, 28.0)),
                             )
-                            .on_hover_text("Open command palette (Ctrl+K)")
+                            .on_hover_text(tr("Open command palette (Ctrl+K)"))
                             .clicked()
                         {
                             open_palette = true;
@@ -858,26 +913,26 @@ impl TaskCraftApp {
                     });
                 },
                 |ui| {
-                    if widgets::primary(ui, "+ New Issue").clicked() {
+                    if widgets::primary(ui, tr("+ New Issue")).clicked() {
                         trigger_new_issue = true;
                     }
 
                     if ui
-                        .button("Refresh")
-                        .on_hover_text("Reload board & data")
+                        .button(tr("Refresh"))
+                        .on_hover_text(tr("Reload board & data"))
                         .clicked()
                     {
                         trigger_refresh = true;
                     }
 
                     let sig_label = if pending + failed > 0 {
-                        format!("Signals {}", pending + failed)
+                        trf("Signals {count}", &[("count", &(pending + failed))])
                     } else {
                         "Signals".to_string()
                     };
                     if ui
                         .button(sig_label)
-                        .on_hover_text("Fleet cross-app bus events")
+                        .on_hover_text(tr("Fleet cross-app bus events"))
                         .clicked()
                     {
                         toggle_dock = true;
@@ -885,8 +940,8 @@ impl TaskCraftApp {
 
                     if is_empty
                         && ui
-                            .button("Demo Seed")
-                            .on_hover_text("Seed sample projects and cards")
+                            .button(tr("Demo Seed"))
+                            .on_hover_text(tr("Seed sample projects and cards"))
                             .clicked()
                     {
                         trigger_demo_seed = true;
@@ -907,7 +962,7 @@ impl TaskCraftApp {
         }
         if trigger_refresh {
             self.reload_active_data();
-            self.toasts.ok("Data refreshed");
+            self.toasts.ok(tr("Data refreshed"));
         }
         if trigger_demo_seed {
             self.execute_demo_seed();
@@ -943,14 +998,14 @@ impl TaskCraftApp {
             .show(ui, |ui| {
                 let proj_title = selected_project_key
                     .as_ref()
-                    .map(|k| format!("Project {k}"))
-                    .unwrap_or_else(|| "Workspace".to_string());
+                    .map(|k| trf("Project {k}", &[("k", &k)]))
+                    .unwrap_or_else(|| tr("Workspace").to_string());
                 shell::nav_caption(ui, &proj_title);
 
                 if shell::nav_item(
                     ui,
                     "▦",
-                    "Kanban Board",
+                    tr("Kanban Board"),
                     self.current_view == ActiveView::Board,
                     Some((open_issues, Tone::Accent)),
                 )
@@ -962,7 +1017,7 @@ impl TaskCraftApp {
                 if shell::nav_item(
                     ui,
                     "☰",
-                    "Issues Table",
+                    tr("Issues Table"),
                     self.current_view == ActiveView::Table,
                     Some((total_issues, Tone::Neutral)),
                 )
@@ -974,7 +1029,7 @@ impl TaskCraftApp {
                 if shell::nav_item(
                     ui,
                     "⚑",
-                    "Milestones",
+                    tr("Milestones"),
                     self.current_view == ActiveView::Milestones,
                     Some((milestone_count, Tone::Info)),
                 )
@@ -986,7 +1041,7 @@ impl TaskCraftApp {
                 if shell::nav_item(
                     ui,
                     "⎇",
-                    "Git Sync",
+                    tr("Git Sync"),
                     self.current_view == ActiveView::GitSync,
                     None,
                 )
@@ -998,7 +1053,7 @@ impl TaskCraftApp {
                 if shell::nav_item(
                     ui,
                     "⏱",
-                    "Activity Log",
+                    tr("Activity Log"),
                     self.current_view == ActiveView::History,
                     None,
                 )
@@ -1008,7 +1063,7 @@ impl TaskCraftApp {
                 }
 
                 ui.separator();
-                shell::nav_caption(ui, "Quick Switch");
+                shell::nav_caption(ui, tr("Quick Switch"));
 
                 ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
                     for p in &projects {
@@ -1024,7 +1079,7 @@ impl TaskCraftApp {
 
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                     ui.label(
-                        RichText::new(format!("Actor: {}", self.ctx.actor))
+                        RichText::new(trf("Actor: {actor}", &[("actor", &self.ctx.actor)]))
                             .color(t.text_weak)
                             .size(11.5),
                     );
@@ -1054,11 +1109,13 @@ impl TaskCraftApp {
                     .inner_margin(egui::Margin::symmetric(14, 5)),
             )
             .show(ui, |ui| {
-                let info = format!(
-                    "Project: {} | {} issues ({} cards) | DB: OK",
-                    self.selected_project.as_deref().unwrap_or("-"),
-                    self.all_issues.len(),
-                    self.cards.len()
+                let info = trf(
+                    "Project: {project} | {all_issues} issues ({cards} cards) | DB: OK",
+                    &[
+                        ("project", &self.selected_project.as_deref().unwrap_or("-")),
+                        ("all_issues", &self.all_issues.len()),
+                        ("cards", &self.cards.len()),
+                    ],
                 );
                 click = shell::status_bar(
                     ui,
@@ -1086,7 +1143,7 @@ impl TaskCraftApp {
         ui.horizontal(|ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut self.filter_text)
-                    .hint_text("Filter board...")
+                    .hint_text(tr("Filter board..."))
                     .desired_width(180.0),
             );
 
@@ -1094,13 +1151,13 @@ impl TaskCraftApp {
             let prio_text = self
                 .filter_priority
                 .map(|p| p.as_str().to_uppercase())
-                .unwrap_or_else(|| "All Priorities".to_string());
-            egui::ComboBox::from_label("Priority")
+                .unwrap_or_else(|| tr("All Priorities").to_string());
+            egui::ComboBox::from_label(tr("Priority"))
                 .selected_text(prio_text)
                 .width(130.0)
                 .show_ui(ui, |ui| {
                     if ui
-                        .selectable_label(self.filter_priority.is_none(), "All Priorities")
+                        .selectable_label(self.filter_priority.is_none(), tr("All Priorities"))
                         .clicked()
                     {
                         self.filter_priority = None;
@@ -1128,13 +1185,13 @@ impl TaskCraftApp {
             let assignee_text = self
                 .filter_assignee
                 .clone()
-                .unwrap_or_else(|| "All Assignees".to_string());
-            egui::ComboBox::from_label("Assignee")
+                .unwrap_or_else(|| tr("All Assignees").to_string());
+            egui::ComboBox::from_label(tr("Assignee"))
                 .selected_text(assignee_text)
                 .width(140.0)
                 .show_ui(ui, |ui| {
                     if ui
-                        .selectable_label(self.filter_assignee.is_none(), "All Assignees")
+                        .selectable_label(self.filter_assignee.is_none(), tr("All Assignees"))
                         .clicked()
                     {
                         self.filter_assignee = None;
@@ -1160,16 +1217,19 @@ impl TaskCraftApp {
 
             // Swimlane mode selector
             let lane_text = match self.swimlane_mode {
-                SwimlaneMode::None => "Lanes: None",
-                SwimlaneMode::Priority => "Lanes: Priority",
-                SwimlaneMode::Assignee => "Lanes: Assignee",
+                SwimlaneMode::None => tr("Lanes: None"),
+                SwimlaneMode::Priority => tr("Lanes: Priority"),
+                SwimlaneMode::Assignee => tr("Lanes: Assignee"),
             };
-            egui::ComboBox::from_label("Swimlanes")
+            egui::ComboBox::from_label(tr("Swimlanes"))
                 .selected_text(lane_text)
                 .width(130.0)
                 .show_ui(ui, |ui| {
                     if ui
-                        .selectable_label(self.swimlane_mode == SwimlaneMode::None, "Lanes: None")
+                        .selectable_label(
+                            self.swimlane_mode == SwimlaneMode::None,
+                            tr("Lanes: None"),
+                        )
                         .clicked()
                     {
                         self.swimlane_mode = SwimlaneMode::None;
@@ -1177,7 +1237,7 @@ impl TaskCraftApp {
                     if ui
                         .selectable_label(
                             self.swimlane_mode == SwimlaneMode::Priority,
-                            "Lanes: Priority",
+                            tr("Lanes: Priority"),
                         )
                         .clicked()
                     {
@@ -1186,7 +1246,7 @@ impl TaskCraftApp {
                     if ui
                         .selectable_label(
                             self.swimlane_mode == SwimlaneMode::Assignee,
-                            "Lanes: Assignee",
+                            tr("Lanes: Assignee"),
                         )
                         .clicked()
                     {
@@ -1199,7 +1259,7 @@ impl TaskCraftApp {
                 || self.filter_assignee.is_some()
                 || self.filter_status.is_some();
 
-            if has_filter && ui.button("Clear Filters").clicked() {
+            if has_filter && ui.button(tr("Clear Filters")).clicked() {
                 self.filter_text.clear();
                 self.filter_priority = None;
                 self.filter_assignee = None;
@@ -1208,8 +1268,11 @@ impl TaskCraftApp {
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
-                    RichText::new(format!("Showing {} cards", self.cards.len()))
-                        .color(theme::current(ui.ctx()).text_weak),
+                    RichText::new(trf(
+                        "Showing {cards} cards",
+                        &[("cards", &self.cards.len())],
+                    ))
+                    .color(theme::current(ui.ctx()).text_weak),
                 );
             });
         });
@@ -1218,30 +1281,30 @@ impl TaskCraftApp {
         ui.add_space(6.0);
 
         let columns = [
-            Column::new("backlog", "Backlog", Tone::Neutral),
-            Column::new("todo", "To Do", Tone::Info),
-            Column::new("in_progress", "In Progress", Tone::Accent).wip(5),
-            Column::new("in_review", "In Review", Tone::Warn),
-            Column::new("done", "Done", Tone::Ok),
-            Column::new("canceled", "Canceled", Tone::Neutral),
+            Column::new("backlog", tr("Backlog"), Tone::Neutral),
+            Column::new("todo", tr("To Do"), Tone::Info),
+            Column::new("in_progress", tr("In Progress"), Tone::Accent).wip(5),
+            Column::new("in_review", tr("In Review"), Tone::Warn),
+            Column::new("done", tr("Done"), Tone::Ok),
+            Column::new("canceled", tr("Canceled"), Tone::Neutral),
         ];
 
         let priority_lanes = [
             Lane {
                 id: "urgent".into(),
-                title: "Urgent Priority".into(),
+                title: tr("Urgent Priority").into(),
             },
             Lane {
                 id: "high".into(),
-                title: "High Priority".into(),
+                title: tr("High Priority").into(),
             },
             Lane {
                 id: "medium".into(),
-                title: "Medium Priority".into(),
+                title: tr("Medium Priority").into(),
             },
             Lane {
                 id: "low".into(),
-                title: "Low Priority".into(),
+                title: tr("Low Priority").into(),
             },
         ];
 
@@ -1277,7 +1340,7 @@ impl TaskCraftApp {
                     || target_col == "in_review"
                     || target_col == "done")
             {
-                return Err("Issue is blocked by an open dependency. Use Force Move in Inspector if permitted.".to_string());
+                return Err(tr("Issue is blocked by an open dependency. Use Force Move in Inspector if permitted.").to_string());
             }
             Ok(())
         };
@@ -1317,8 +1380,10 @@ impl TaskCraftApp {
                     }
                 }
                 Event::Refused { card, to, reason } => {
-                    self.toasts
-                        .err(format!("Move refused for {card} -> {to}: {reason}"));
+                    self.toasts.err(trf(
+                        "Move refused for {card} -> {to}: {reason}",
+                        &[("card", &card), ("to", &to), ("reason", &reason)],
+                    ));
                 }
                 Event::Select(id) => {
                     self.select_issue(&id);
@@ -1342,22 +1407,25 @@ impl TaskCraftApp {
 
     fn render_table_view(&mut self, ui: &mut egui::Ui) {
         let cols = [
-            Col::new("Key", 0.12),
-            Col::new("Title", 0.35),
-            Col::new("Status", 0.13),
-            Col::new("Priority", 0.11),
-            Col::new("Assignee", 0.13),
-            Col::new("Milestone", 0.12),
-            Col::num("Pts", 0.08),
-            Col::new("Due", 0.11),
-            Col::new("Blockers", 0.11),
+            Col::new(tr("Key"), 0.12),
+            Col::new(tr("Title"), 0.35),
+            Col::new(tr("Status"), 0.13),
+            Col::new(tr("Priority"), 0.11),
+            Col::new(tr("Assignee"), 0.13),
+            Col::new(tr("Milestone"), 0.12),
+            Col::num(tr("Pts"), 0.08),
+            Col::new(tr("Due"), 0.11),
+            Col::new(tr("Blockers"), 0.11),
         ];
 
         let mut rows = Vec::new();
         for i in &self.all_issues {
             let blockers = self.ctx.tracker.open_blockers(i.id).unwrap_or_default();
             let block_cell = if !blockers.is_empty() {
-                Cell::Pill(format!("Blocked ({})", blockers.len()), Tone::Danger)
+                Cell::Pill(
+                    trf("Blocked ({blockers})", &[("blockers", &blockers.len())]),
+                    Tone::Danger,
+                )
             } else {
                 Cell::Weak("-".into())
             };
@@ -1385,13 +1453,16 @@ impl TaskCraftApp {
         }
 
         ui.horizontal(|ui| {
-            if widgets::primary(ui, "+ New Issue").clicked() {
+            if widgets::primary(ui, tr("+ New Issue")).clicked() {
                 self.open_new_issue_modal(None, None);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
-                    RichText::new(format!("Total: {} issues", self.all_issues.len()))
-                        .color(theme::current(ui.ctx()).text_weak),
+                    RichText::new(trf(
+                        "Total: {all_issues} issues",
+                        &[("all_issues", &self.all_issues.len())],
+                    ))
+                    .color(theme::current(ui.ctx()).text_weak),
                 );
             });
         });
@@ -1417,9 +1488,9 @@ impl TaskCraftApp {
 
     fn render_milestones_view(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.heading("Milestones & Burn-up");
+            ui.heading(tr("Milestones & Burn-up"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::primary(ui, "+ New Milestone").clicked() {
+                if widgets::primary(ui, tr("+ New Milestone")).clicked() {
                     self.show_new_milestone = true;
                 }
             });
@@ -1429,8 +1500,8 @@ impl TaskCraftApp {
         if self.milestones.is_empty() {
             widgets::empty_state(
                 ui,
-                "No Milestones Defined",
-                "Create a milestone to group issues, track story point progress, and see burn-up velocity.",
+                tr("No Milestones Defined"),
+                tr("Create a milestone to group issues, track story point progress, and see burn-up velocity."),
             );
             return;
         }
@@ -1443,22 +1514,25 @@ impl TaskCraftApp {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(&m.title).family(semibold()).size(18.0));
                         if m.open {
-                            widgets::pill(ui, "Open", Tone::Ok);
+                            widgets::pill(ui, tr("Open"), Tone::Ok);
                         } else {
-                            widgets::pill(ui, "Closed", Tone::Neutral);
+                            widgets::pill(ui, tr("Closed"), Tone::Neutral);
                         }
                         if let Some(due) = m.due_date {
                             ui.label(
-                                RichText::new(format!("Due: {due}"))
+                                RichText::new(trf("Due: {due}", &[("due", &due)]))
                                     .color(theme::current(ui.ctx()).text_weak),
                             );
                         }
 
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if m.open && ui.button("Close Milestone").clicked() {
+                            if m.open && ui.button(tr("Close Milestone")).clicked() {
                                 if let Some(ref p) = self.selected_project {
                                     let _ = self.ctx.tracker.close_milestone(p, &m.title);
-                                    self.toasts.ok(format!("Closed milestone '{}'", m.title));
+                                    self.toasts.ok(trf(
+                                        "Closed milestone '{title}'",
+                                        &[("title", &m.title)],
+                                    ));
                                     self.reload_active_data();
                                 }
                             }
@@ -1482,11 +1556,13 @@ impl TaskCraftApp {
                     ui.columns(2, |cols| {
                         cols[0].vertical(|ui| {
                             ui.label(
-                                RichText::new(format!(
-                                    "Issues: {} / {} ({}%)",
-                                    m.issues_done,
-                                    m.issues_total,
-                                    (issue_ratio * 100.0) as i64
+                                RichText::new(trf(
+                                    "Issues: {issues_done} / {issues_total} ({percent}%)",
+                                    &[
+                                        ("issues_done", &m.issues_done),
+                                        ("issues_total", &m.issues_total),
+                                        ("percent", &((issue_ratio * 100.0) as i64)),
+                                    ],
                                 ))
                                 .family(semibold()),
                             );
@@ -1495,11 +1571,13 @@ impl TaskCraftApp {
 
                         cols[1].vertical(|ui| {
                             ui.label(
-                                RichText::new(format!(
-                                    "Story Points: {} / {} ({}%)",
-                                    m.points_done,
-                                    m.points_total,
-                                    (points_ratio * 100.0) as i64
+                                RichText::new(trf(
+                                    "Story Points: {points_done} / {points_total} ({percent}%)",
+                                    &[
+                                        ("points_done", &m.points_done),
+                                        ("points_total", &m.points_total),
+                                        ("percent", &((points_ratio * 100.0) as i64)),
+                                    ],
                                 ))
                                 .family(semibold()),
                             );
@@ -1508,7 +1586,7 @@ impl TaskCraftApp {
                     });
 
                     ui.add_space(8.0);
-                    ui.label(RichText::new("Assigned Issues:").family(semibold()));
+                    ui.label(RichText::new(tr("Assigned Issues:")).family(semibold()));
 
                     let m_issues: Vec<(String, Status, String)> = self
                         .all_issues
@@ -1519,7 +1597,7 @@ impl TaskCraftApp {
 
                     if m_issues.is_empty() {
                         ui.label(
-                            RichText::new("No issues assigned to this milestone yet.")
+                            RichText::new(tr("No issues assigned to this milestone yet."))
                                 .italics()
                                 .color(theme::current(ui.ctx()).text_weak),
                         );
@@ -1546,9 +1624,9 @@ impl TaskCraftApp {
 
     fn render_git_sync_view(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.heading("Git Sync & Commit History");
+            ui.heading(tr("Git Sync & Commit History"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::primary(ui, "Scan Git Commits").clicked() {
+                if widgets::primary(ui, tr("Scan Git Commits")).clicked() {
                     self.execute_git_sync();
                 }
             });
@@ -1562,26 +1640,26 @@ impl TaskCraftApp {
 
         let repo_path = cur_proj
             .and_then(|p| p.repo_path.as_deref())
-            .unwrap_or("No repository path configured for this project");
+            .unwrap_or(tr("No repository path configured for this project"));
         let last_commit = cur_proj
             .and_then(|p| p.last_synced_commit.as_deref())
-            .unwrap_or("Never synced");
+            .unwrap_or(tr("Never synced"));
 
         widgets::card(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Configured Repository:").family(semibold()));
+                ui.label(RichText::new(tr("Configured Repository:")).family(semibold()));
                 ui.label(repo_path);
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Last Synced Commit:").family(semibold()));
+                ui.label(RichText::new(tr("Last Synced Commit:")).family(semibold()));
                 ui.label(RichText::new(last_commit).family(egui::FontFamily::Monospace));
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("Git sync reads the repository commit log (read-only) and finds issue mentions like 'fixes OPS-12' or 'closes KEY-5'. It links commits idempotently and advances issue status.").italics().color(theme::current(ui.ctx()).text_weak));
+            ui.label(RichText::new(tr("Git sync reads the repository commit log (read-only) and finds issue mentions like 'fixes OPS-12' or 'closes KEY-5'. It links commits idempotently and advances issue status.")).italics().color(theme::current(ui.ctx()).text_weak));
         });
 
         ui.add_space(12.0);
-        ui.heading("Recently Linked Commits");
+        ui.heading(tr("Recently Linked Commits"));
         ui.separator();
 
         // Collect all commit links across issues in this project
@@ -1597,8 +1675,8 @@ impl TaskCraftApp {
         if all_commits.is_empty() {
             widgets::empty_state(
                 ui,
-                "No Git Commits Linked",
-                "Click 'Scan Git Commits' above to scan commit messages in the project repository for issue references.",
+                tr("No Git Commits Linked"),
+                tr("Click 'Scan Git Commits' above to scan commit messages in the project repository for issue references."),
             );
         } else {
             let mut select_key = None;
@@ -1619,9 +1697,9 @@ impl TaskCraftApp {
                             select_key = Some(key.clone());
                         }
                         if commit.closing {
-                            widgets::pill(ui, "Closes", Tone::Ok);
+                            widgets::pill(ui, tr("Closes"), Tone::Ok);
                         } else {
-                            widgets::pill(ui, "Mentions", Tone::Neutral);
+                            widgets::pill(ui, tr("Mentions"), Tone::Neutral);
                         }
                         ui.label(format!("by {}", commit.author));
                         ui.label(
@@ -1639,9 +1717,9 @@ impl TaskCraftApp {
 
     fn render_history_view(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.heading("Project Audit Log & Event Stream");
+            ui.heading(tr("Project Audit Log & Event Stream"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Refresh Log").clicked() {
+                if ui.button(tr("Refresh Log")).clicked() {
                     self.reload_active_data();
                 }
             });
@@ -1662,8 +1740,8 @@ impl TaskCraftApp {
         if events.is_empty() {
             widgets::empty_state(
                 ui,
-                "No Events Recorded",
-                "Every mutation (status move, field update, relation change) records an immutable event here.",
+                tr("No Events Recorded"),
+                tr("Every mutation (status move, field update, relation change) records an immutable event here."),
             );
         } else {
             let mut select_key = None;
@@ -1696,7 +1774,7 @@ impl TaskCraftApp {
 
     fn render_inspector(&mut self, ui: &mut egui::Ui) {
         let Some(detail) = self.selected_detail.clone() else {
-            ui.label("No issue selected");
+            ui.label(tr("No issue selected"));
             return;
         };
 
@@ -1712,7 +1790,7 @@ impl TaskCraftApp {
 
         ui.horizontal(|ui| {
             ui.heading(
-                RichText::new(format!("Issue {}", issue.key))
+                RichText::new(trf("Issue {key}", &[("key", &issue.key)]))
                     .family(egui::FontFamily::Monospace)
                     .strong(),
             );
@@ -1721,7 +1799,7 @@ impl TaskCraftApp {
             widgets::pill(ui, issue.priority.as_str(), priority_tone(issue.priority));
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Close").clicked() {
+                if ui.button(tr("Close")).clicked() {
                     self.inspector_open = false;
                 }
             });
@@ -1732,18 +1810,18 @@ impl TaskCraftApp {
             // Quick Status Actions
             ui.horizontal(|ui| {
                 if !issue.status.is_finished() {
-                    if ui.button("Mark as Done").clicked() {
+                    if ui.button(tr("Mark as Done")).clicked() {
                         self.execute_move_issue(&issue.key, Status::Done, false);
                     }
                 } else {
-                    if ui.button("Reopen (To Do)").clicked() {
+                    if ui.button(tr("Reopen (To Do)")).clicked() {
                         self.execute_move_issue(&issue.key, Status::Todo, false);
                     }
                 }
 
                 if ui
-                    .button("Force Move...")
-                    .on_hover_text("Bypass dependency locks if blocked")
+                    .button(tr("Force Move..."))
+                    .on_hover_text(tr("Bypass dependency locks if blocked"))
                     .clicked()
                 {
                     self.force_move_target = Some(Status::InProgress);
@@ -1753,14 +1831,14 @@ impl TaskCraftApp {
             ui.add_space(6.0);
 
             // Title editor
-            ui.label(RichText::new("Title:").family(semibold()));
+            ui.label(RichText::new(tr("Title:")).family(semibold()));
             let title_changed = ui
                 .add(
                     egui::TextEdit::singleline(&mut self.edit_title)
                         .desired_width(ui.available_width()),
                 )
                 .lost_focus();
-            if (title_changed || ui.button("Save Title").clicked())
+            if (title_changed || ui.button(tr("Save Title")).clicked())
                 && self.edit_title != issue.title
             {
                 self.execute_update_issue_patch(
@@ -1775,7 +1853,7 @@ impl TaskCraftApp {
             ui.add_space(8.0);
 
             // Status changer buttons
-            ui.label(RichText::new("Change Status:").family(semibold()));
+            ui.label(RichText::new(tr("Change Status:")).family(semibold()));
             ui.horizontal_wrapped(|ui| {
                 for s in Status::ALL {
                     let is_active = issue.status == *s;
@@ -1794,7 +1872,7 @@ impl TaskCraftApp {
             ui.add_space(8.0);
 
             // Priority changer buttons
-            ui.label(RichText::new("Priority:").family(semibold()));
+            ui.label(RichText::new(tr("Priority:")).family(semibold()));
             ui.horizontal(|ui| {
                 for p in Priority::ALL {
                     let is_active = issue.priority == *p;
@@ -1823,13 +1901,13 @@ impl TaskCraftApp {
                 .num_columns(2)
                 .spacing([12.0, 6.0])
                 .show(ui, |ui| {
-                    ui.label("Assignee:");
+                    ui.label(tr("Assignee:"));
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut self.edit_assignee)
                                 .desired_width(140.0),
                         );
-                        if ui.button("Set").clicked() {
+                        if ui.button(tr("Set")).clicked() {
                             let a = if self.edit_assignee.trim().is_empty() {
                                 Some(None)
                             } else {
@@ -1843,7 +1921,7 @@ impl TaskCraftApp {
                                 },
                             );
                         }
-                        if ui.button("Clear").clicked() {
+                        if ui.button(tr("Clear")).clicked() {
                             self.edit_assignee.clear();
                             self.execute_update_issue_patch(
                                 &issue.key,
@@ -1856,12 +1934,12 @@ impl TaskCraftApp {
                     });
                     ui.end_row();
 
-                    ui.label("Story Points:");
+                    ui.label(tr("Story Points:"));
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut self.edit_estimate).desired_width(70.0),
                         );
-                        if ui.button("Set").clicked() {
+                        if ui.button(tr("Set")).clicked() {
                             let est = self.edit_estimate.trim().parse::<i64>().ok();
                             self.execute_update_issue_patch(
                                 &issue.key,
@@ -1874,14 +1952,14 @@ impl TaskCraftApp {
                     });
                     ui.end_row();
 
-                    ui.label("Due Date:");
+                    ui.label(tr("Due Date:"));
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut self.edit_due_date)
                                 .hint_text("YYYY-MM-DD")
                                 .desired_width(110.0),
                         );
-                        if ui.button("Set").clicked() {
+                        if ui.button(tr("Set")).clicked() {
                             let d =
                                 NaiveDate::parse_from_str(self.edit_due_date.trim(), "%Y-%m-%d")
                                     .ok();
@@ -1893,7 +1971,7 @@ impl TaskCraftApp {
                                 },
                             );
                         }
-                        if ui.button("Today").clicked() {
+                        if ui.button(tr("Today")).clicked() {
                             let d = Local::now().date_naive();
                             self.edit_due_date = d.to_string();
                             self.execute_update_issue_patch(
@@ -1904,7 +1982,7 @@ impl TaskCraftApp {
                                 },
                             );
                         }
-                        if ui.button("Clear").clicked() {
+                        if ui.button(tr("Clear")).clicked() {
                             self.edit_due_date.clear();
                             self.execute_update_issue_patch(
                                 &issue.key,
@@ -1917,7 +1995,7 @@ impl TaskCraftApp {
                     });
                     ui.end_row();
 
-                    ui.label("Milestone:");
+                    ui.label(tr("Milestone:"));
                     ui.horizontal(|ui| {
                         let mut ms_list = vec!["None".to_string()];
                         for m in &self.milestones {
@@ -1969,12 +2047,12 @@ impl TaskCraftApp {
             ui.add_space(8.0);
 
             // Labels / Tags management
-            ui.label(RichText::new("Labels:").family(semibold()));
+            ui.label(RichText::new(tr("Labels:")).family(semibold()));
             ui.horizontal_wrapped(|ui| {
                 for label in &issue.labels {
                     ui.horizontal(|ui| {
                         widgets::pill(ui, label, Tone::Info);
-                        if ui.small_button("x").on_hover_text("Remove label").clicked() {
+                        if ui.small_button("x").on_hover_text(tr("Remove label")).clicked() {
                             remove_label = Some(label.clone());
                         }
                     });
@@ -1984,10 +2062,10 @@ impl TaskCraftApp {
             ui.horizontal(|ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.new_label_input)
-                        .hint_text("New label")
+                        .hint_text(tr("New label"))
                         .desired_width(120.0),
                 );
-                if ui.button("+ Add Label").clicked() && !self.new_label_input.trim().is_empty() {
+                if ui.button(tr("+ Add Label")).clicked() && !self.new_label_input.trim().is_empty() {
                     let mut new_labels = issue.labels.clone();
                     let trimmed = self.new_label_input.trim().to_string();
                     if !new_labels.contains(&trimmed) {
@@ -2007,13 +2085,13 @@ impl TaskCraftApp {
             ui.add_space(10.0);
 
             // Description Editor
-            ui.label(RichText::new("Description:").family(semibold()));
+            ui.label(RichText::new(tr("Description:")).family(semibold()));
             ui.add(
                 egui::TextEdit::multiline(&mut self.edit_description)
                     .desired_rows(6)
                     .desired_width(ui.available_width()),
             );
-            if ui.button("Save Description").clicked() && self.edit_description != issue.description
+            if ui.button(tr("Save Description")).clicked() && self.edit_description != issue.description
             {
                 self.execute_update_issue_patch(
                     &issue.key,
@@ -2028,9 +2106,9 @@ impl TaskCraftApp {
             ui.separator();
 
             // Hierarchy (Tier 5): kind, parent, children, rollup.
-            ui.heading("Hierarchy");
+            ui.heading(tr("Hierarchy"));
             ui.horizontal(|ui| {
-                ui.label("Kind:");
+                ui.label(tr("Kind:"));
                 egui::ComboBox::from_id_salt("issue_kind")
                     .selected_text(issue.kind.as_str())
                     .show_ui(ui, |ui| {
@@ -2044,30 +2122,30 @@ impl TaskCraftApp {
                     });
             });
             ui.horizontal(|ui| {
-                ui.label("Parent:");
+                ui.label(tr("Parent:"));
                 match &issue.parent {
                     Some(p) => {
                         if ui.link(p).clicked() {
                             select_key = Some(p.clone());
                         }
-                        if ui.small_button("Detach").clicked() {
+                        if ui.small_button(tr("Detach")).clicked() {
                             reparent = Some(None);
                         }
                     }
                     None => {
-                        ui.label(RichText::new("none").color(t.text_weak));
+                        ui.label(RichText::new(tr("none")).color(t.text_weak));
                     }
                 }
                 if issue.kind != IssueKind::Epic {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.new_parent)
-                            .hint_text("Parent KEY-n")
+                            .hint_text(tr("Parent KEY-n"))
                             .desired_width(90.0),
                     );
                     if ui
                         .add_enabled(
                             !self.new_parent.trim().is_empty(),
-                            egui::Button::new("Set Parent"),
+                            egui::Button::new(tr("Set Parent")),
                         )
                         .clicked()
                     {
@@ -2077,7 +2155,7 @@ impl TaskCraftApp {
             });
             if !detail.children.is_empty() {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("Children:");
+                    ui.label(tr("Children:"));
                     for c in &detail.children {
                         if ui.link(c).clicked() {
                             select_key = Some(c.clone());
@@ -2087,15 +2165,9 @@ impl TaskCraftApp {
             }
             if let Some(r) = &detail.rollup {
                 let text = if r.basis == "points" {
-                    format!(
-                        "{} of {} points done ({:.0}%) across {} issues",
-                        r.points_done, r.points, r.percent_done, r.issues
-                    )
+                    trf("{points_done} of {points} points done ({percent_done}%) across {issues} issues", &[("points_done", &r.points_done), ("points", &r.points), ("percent_done", &format!("{:.0}", r.percent_done)), ("issues", &r.issues)])
                 } else {
-                    format!(
-                        "{} of {} issues done ({:.0}%)",
-                        r.issues_done, r.issues, r.percent_done
-                    )
+                    trf("{issues_done} of {issues} issues done ({percent_done}%)", &[("issues_done", &r.issues_done), ("issues", &r.issues), ("percent_done", &format!("{:.0}", r.percent_done))])
                 };
                 ui.add(
                     ProgressBar::new((r.percent_done / 100.0) as f32)
@@ -2108,7 +2180,7 @@ impl TaskCraftApp {
             ui.separator();
 
             // Blockers & Relations (CRITICAL FEATURE!)
-            ui.heading("Relations & Dependencies");
+            ui.heading(tr("Relations & Dependencies"));
 
             if !detail.blocked_by_open.is_empty() {
                 ui.add_space(4.0);
@@ -2119,7 +2191,7 @@ impl TaskCraftApp {
                     .inner_margin(egui::Margin::same(8))
                     .show(ui, |ui| {
                         ui.label(
-                            RichText::new("Gated: Blocked by open issues:")
+                            RichText::new(tr("Gated: Blocked by open issues:"))
                                 .color(theme::tone_solid(Tone::Danger, t.dark))
                                 .strong(),
                         );
@@ -2127,12 +2199,12 @@ impl TaskCraftApp {
                             ui.horizontal(|ui| {
                                 if ui
                                     .link(blocker)
-                                    .on_hover_text("Click to inspect blocker")
+                                    .on_hover_text(tr("Click to inspect blocker"))
                                     .clicked()
                                 {
                                     select_key = Some(blocker.clone());
                                 }
-                                ui.label("(must finish before moving to progress/done)");
+                                ui.label(tr("(must finish before moving to progress/done)"));
                             });
                         }
                     });
@@ -2141,7 +2213,7 @@ impl TaskCraftApp {
 
             if detail.relations.is_empty() {
                 ui.label(
-                    RichText::new("No relations linked to this issue.")
+                    RichText::new(tr("No relations linked to this issue."))
                         .italics()
                         .color(t.text_weak),
                 );
@@ -2151,13 +2223,13 @@ impl TaskCraftApp {
                         let kind_str = match rel.kind {
                             RelationKind::Blocks => {
                                 if rel.direction == "outward" {
-                                    "Blocks"
+                                    tr("Blocks")
                                 } else {
                                     "Blocked by"
                                 }
                             }
-                            RelationKind::RelatesTo => "Relates to",
-                            RelationKind::Duplicates => "Duplicates",
+                            RelationKind::RelatesTo => tr("Relates to"),
+                            RelationKind::Duplicates => tr("Duplicates"),
                         };
 
                         let tone = if rel.kind == RelationKind::Blocks
@@ -2169,7 +2241,7 @@ impl TaskCraftApp {
                         };
 
                         widgets::pill(ui, kind_str, tone);
-                        if ui.link(&rel.other).on_hover_text("Jump to issue").clicked() {
+                        if ui.link(&rel.other).on_hover_text(tr("Jump to issue")).clicked() {
                             select_key = Some(rel.other.clone());
                         }
                         widgets::pill(ui, rel.other_status.as_str(), status_tone(rel.other_status));
@@ -2177,7 +2249,7 @@ impl TaskCraftApp {
 
                         if ui
                             .small_button("x")
-                            .on_hover_text("Unlink relation")
+                            .on_hover_text(tr("Unlink relation"))
                             .clicked()
                         {
                             remove_relation =
@@ -2188,19 +2260,19 @@ impl TaskCraftApp {
             }
 
             ui.add_space(6.0);
-            ui.label(RichText::new("Add Relation:").family(semibold()));
+            ui.label(RichText::new(tr("Add Relation:")).family(semibold()));
             ui.horizontal(|ui| {
                 let kind_label = match self.new_rel_kind {
-                    RelationKind::Blocks => "Blocks",
-                    RelationKind::RelatesTo => "Relates To",
-                    RelationKind::Duplicates => "Duplicates",
+                    RelationKind::Blocks => tr("Blocks"),
+                    RelationKind::RelatesTo => tr("Relates To"),
+                    RelationKind::Duplicates => tr("Duplicates"),
                 };
                 egui::ComboBox::from_id_salt("rel_kind_select")
                     .selected_text(kind_label)
                     .width(110.0)
                     .show_ui(ui, |ui| {
                         if ui
-                            .selectable_label(self.new_rel_kind == RelationKind::Blocks, "Blocks")
+                            .selectable_label(self.new_rel_kind == RelationKind::Blocks, tr("Blocks"))
                             .clicked()
                         {
                             self.new_rel_kind = RelationKind::Blocks;
@@ -2208,7 +2280,7 @@ impl TaskCraftApp {
                         if ui
                             .selectable_label(
                                 self.new_rel_kind == RelationKind::RelatesTo,
-                                "Relates To",
+                                tr("Relates To"),
                             )
                             .clicked()
                         {
@@ -2217,7 +2289,7 @@ impl TaskCraftApp {
                         if ui
                             .selectable_label(
                                 self.new_rel_kind == RelationKind::Duplicates,
-                                "Duplicates",
+                                tr("Duplicates"),
                             )
                             .clicked()
                         {
@@ -2227,11 +2299,11 @@ impl TaskCraftApp {
 
                 ui.add(
                     egui::TextEdit::singleline(&mut self.new_rel_target)
-                        .hint_text("Target KEY-n")
+                        .hint_text(tr("Target KEY-n"))
                         .desired_width(110.0),
                 );
 
-                if ui.button("+ Link").clicked() {
+                if ui.button(tr("+ Link")).clicked() {
                     let tgt = self.new_rel_target.clone();
                     self.execute_add_relation(&issue.key, self.new_rel_kind, &tgt);
                 }
@@ -2241,10 +2313,10 @@ impl TaskCraftApp {
             ui.separator();
 
             // Commits
-            ui.heading("Linked Commits");
+            ui.heading(tr("Linked Commits"));
             if detail.commits.is_empty() {
                 ui.label(
-                    RichText::new("No git commits linked to this issue.")
+                    RichText::new(tr("No git commits linked to this issue."))
                         .italics()
                         .color(t.text_weak),
                 );
@@ -2262,9 +2334,9 @@ impl TaskCraftApp {
                                 .strong(),
                         );
                         if c.closing {
-                            widgets::pill(ui, "Closes", Tone::Ok);
+                            widgets::pill(ui, tr("Closes"), Tone::Ok);
                         } else {
-                            widgets::pill(ui, "Mention", Tone::Neutral);
+                            widgets::pill(ui, tr("Mention"), Tone::Neutral);
                         }
                         ui.label(format!("by {}", c.author));
                         ui.label(RichText::new(&c.subject).color(t.text));
@@ -2277,7 +2349,7 @@ impl TaskCraftApp {
 
             // Comments (Tier 5)
             let live = detail.comments.iter().filter(|c| !c.deleted).count();
-            ui.heading(format!("Comments ({live})"));
+            ui.heading(trf("Comments ({live})", &[("live", &live)]));
             if !detail.watchers.is_empty() {
                 let names: Vec<String> = detail
                     .watchers
@@ -2285,7 +2357,7 @@ impl TaskCraftApp {
                     .map(|p| format!("@{}", p.handle))
                     .collect();
                 ui.label(
-                    RichText::new(format!("Watching: {}", names.join(", "))).color(t.text_weak),
+                    RichText::new(trf("Watching: {names}", &[("names", &names.join(", "))])).color(t.text_weak),
                 );
             }
             let me = taskcraft_store::person_handle(&self.ctx.actor);
@@ -2296,11 +2368,11 @@ impl TaskCraftApp {
                         widgets::pill(ui, &format!("@{}", c.author), Tone::Info);
                         ui.label(RichText::new(&c.created_at).color(t.text_weak).size(11.0));
                         if c.edited_at.is_some() {
-                            ui.label(RichText::new("edited").italics().color(t.text_weak));
+                            ui.label(RichText::new(tr("edited")).italics().color(t.text_weak));
                         }
                         if c.deleted {
-                            widgets::pill(ui, "Deleted", Tone::Neutral);
-                        } else if c.author == me && ui.small_button("Delete").clicked() {
+                            widgets::pill(ui, tr("Deleted"), Tone::Neutral);
+                        } else if c.author == me && ui.small_button(tr("Delete")).clicked() {
                             delete_comment = Some((c.id, c.version));
                         }
                     });
@@ -2314,14 +2386,14 @@ impl TaskCraftApp {
             }
             ui.add(
                 egui::TextEdit::multiline(&mut self.new_comment)
-                    .hint_text("Write a comment. @handle mentions someone.")
+                    .hint_text(tr("Write a comment. @handle mentions someone."))
                     .desired_rows(3)
                     .desired_width(f32::INFINITY),
             );
             if ui
                 .add_enabled(
                     !self.new_comment.trim().is_empty(),
-                    egui::Button::new("Post Comment"),
+                    egui::Button::new(tr("Post Comment")),
                 )
                 .clicked()
             {
@@ -2332,9 +2404,9 @@ impl TaskCraftApp {
             ui.separator();
 
             // History
-            ui.collapsing("Audit History", |ui| {
+            ui.collapsing(tr("Audit History"), |ui| {
                 if detail.history.is_empty() {
-                    ui.label("No history records");
+                    ui.label(tr("No history records"));
                 } else {
                     for h in &detail.history {
                         ui.horizontal(|ui| {
@@ -2391,14 +2463,14 @@ impl TaskCraftApp {
     fn render_modals(&mut self, ctx: &egui::Context) {
         // 1. New Issue Modal
         if self.show_new_issue {
-            egui::Window::new("Create New Issue")
+            egui::Window::new(tr("Create New Issue"))
                 .collapsible(false)
                 .resizable(false)
                 .default_width(480.0)
                 .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
-                        ui.label("Project:");
+                        ui.label(tr("Project:"));
                         ui.label(
                             RichText::new(self.selected_project.as_deref().unwrap_or("-"))
                                 .family(semibold()),
@@ -2406,14 +2478,14 @@ impl TaskCraftApp {
                     });
 
                     ui.add_space(4.0);
-                    ui.label(RichText::new("Title (required):").family(semibold()));
+                    ui.label(RichText::new(tr("Title (required):")).family(semibold()));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.new_issue_title)
                             .desired_width(ui.available_width()),
                     );
 
                     ui.add_space(4.0);
-                    ui.label("Description:");
+                    ui.label(tr("Description:"));
                     ui.add(
                         egui::TextEdit::multiline(&mut self.new_issue_desc)
                             .desired_rows(4)
@@ -2422,7 +2494,7 @@ impl TaskCraftApp {
 
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        ui.label("Status:");
+                        ui.label(tr("Status:"));
                         egui::ComboBox::from_id_salt("modal_status")
                             .selected_text(self.new_issue_status.as_str().to_uppercase())
                             .width(130.0)
@@ -2440,7 +2512,7 @@ impl TaskCraftApp {
                                 }
                             });
 
-                        ui.label("Priority:");
+                        ui.label(tr("Priority:"));
                         egui::ComboBox::from_id_salt("modal_prio")
                             .selected_text(self.new_issue_priority.as_str().to_uppercase())
                             .width(120.0)
@@ -2461,13 +2533,13 @@ impl TaskCraftApp {
 
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        ui.label("Assignee:");
+                        ui.label(tr("Assignee:"));
                         ui.add(
                             egui::TextEdit::singleline(&mut self.new_issue_assignee)
                                 .desired_width(120.0),
                         );
 
-                        ui.label("Pts:");
+                        ui.label(tr("Pts:"));
                         ui.add(
                             egui::TextEdit::singleline(&mut self.new_issue_estimate)
                                 .desired_width(60.0),
@@ -2476,14 +2548,14 @@ impl TaskCraftApp {
 
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        ui.label("Due Date:");
+                        ui.label(tr("Due Date:"));
                         ui.add(
                             egui::TextEdit::singleline(&mut self.new_issue_due_date)
                                 .hint_text("YYYY-MM-DD")
                                 .desired_width(120.0),
                         );
 
-                        ui.label("Milestone:");
+                        ui.label(tr("Milestone:"));
                         let mut m_opts = vec!["None".to_string()];
                         for m in &self.milestones {
                             m_opts.push(m.title.clone());
@@ -2515,19 +2587,19 @@ impl TaskCraftApp {
                     });
 
                     ui.add_space(6.0);
-                    ui.label("Labels (comma separated):");
+                    ui.label(tr("Labels (comma separated):"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.new_issue_labels)
-                            .hint_text("bug, backend, urgent")
+                            .hint_text(tr("bug, backend, urgent"))
                             .desired_width(ui.available_width()),
                     );
 
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
-                        if widgets::primary(ui, "Create Issue").clicked() {
+                        if widgets::primary(ui, tr("Create Issue")).clicked() {
                             self.execute_create_issue();
                         }
-                        if ui.button("Cancel").clicked() {
+                        if ui.button(tr("Cancel")).clicked() {
                             self.show_new_issue = false;
                         }
                     });
@@ -2536,38 +2608,38 @@ impl TaskCraftApp {
 
         // 2. New Project Modal
         if self.show_new_project {
-            egui::Window::new("Create New Project")
+            egui::Window::new(tr("Create New Project"))
                 .collapsible(false)
                 .resizable(false)
                 .default_width(400.0)
                 .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
                 .show(ctx, |ui| {
-                    ui.label(RichText::new("Project Key (e.g. OPS, TC):").family(semibold()));
+                    ui.label(RichText::new(tr("Project Key (e.g. OPS, TC):")).family(semibold()));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.new_project_key).desired_width(120.0),
                     );
 
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Project Name:").family(semibold()));
+                    ui.label(RichText::new(tr("Project Name:")).family(semibold()));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.new_project_name)
                             .desired_width(ui.available_width()),
                     );
 
                     ui.add_space(6.0);
-                    ui.label("Repository Path (optional):");
+                    ui.label(tr("Repository Path (optional):"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.new_project_repo)
-                            .hint_text("D:/Dev/repos/myrepo")
+                            .hint_text(tr("path/to/your/repository"))
                             .desired_width(ui.available_width()),
                     );
 
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
-                        if widgets::primary(ui, "Create Project").clicked() {
+                        if widgets::primary(ui, tr("Create Project")).clicked() {
                             self.execute_create_project();
                         }
-                        if ui.button("Cancel").clicked() {
+                        if ui.button(tr("Cancel")).clicked() {
                             self.show_new_project = false;
                         }
                     });
@@ -2576,20 +2648,20 @@ impl TaskCraftApp {
 
         // 3. New Milestone Modal
         if self.show_new_milestone {
-            egui::Window::new("Create New Milestone")
+            egui::Window::new(tr("Create New Milestone"))
                 .collapsible(false)
                 .resizable(false)
                 .default_width(380.0)
                 .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
                 .show(ctx, |ui| {
-                    ui.label(RichText::new("Milestone Title:").family(semibold()));
+                    ui.label(RichText::new(tr("Milestone Title:")).family(semibold()));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.new_milestone_title)
                             .desired_width(ui.available_width()),
                     );
 
                     ui.add_space(6.0);
-                    ui.label("Due Date (optional, YYYY-MM-DD):");
+                    ui.label(tr("Due Date (optional, YYYY-MM-DD):"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.new_milestone_due)
                             .hint_text("2026-12-01")
@@ -2598,10 +2670,10 @@ impl TaskCraftApp {
 
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
-                        if widgets::primary(ui, "Create Milestone").clicked() {
+                        if widgets::primary(ui, tr("Create Milestone")).clicked() {
                             self.execute_create_milestone();
                         }
-                        if ui.button("Cancel").clicked() {
+                        if ui.button(tr("Cancel")).clicked() {
                             self.show_new_milestone = false;
                         }
                     });
@@ -2613,23 +2685,23 @@ impl TaskCraftApp {
             let key_opt = self.selected_issue_key.clone();
             let target_opt = self.force_move_target;
 
-            egui::Window::new("Force Status Move")
+            egui::Window::new(tr("Force Status Move"))
                 .collapsible(false)
                 .resizable(false)
                 .default_width(360.0)
                 .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
                 .show(ctx, |ui| {
                     if let (Some(ref key), Some(target)) = (key_opt, target_opt) {
-                        ui.label(format!("This issue has open blockers. Are you sure you want to force move {key} to '{}'?", target.as_str()));
-                        ui.label(RichText::new("Notice: Forced moves are recorded with your actor in the audit trail.").italics().color(theme::current(ui.ctx()).text_weak));
+                        ui.label(trf("This issue has open blockers. Are you sure you want to force move {key} to '{target}'?", &[("key", &key), ("target", &target.as_str())]));
+                        ui.label(RichText::new(tr("Notice: Forced moves are recorded with your actor in the audit trail.")).italics().color(theme::current(ui.ctx()).text_weak));
 
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
-                            if widgets::danger(ui, "Force Move").clicked() {
+                            if widgets::danger(ui, tr("Force Move")).clicked() {
                                 self.execute_move_issue(key, target, true);
                                 self.show_force_move = false;
                             }
-                            if ui.button("Cancel").clicked() {
+                            if ui.button(tr("Cancel")).clicked() {
                                 self.show_force_move = false;
                             }
                         });
@@ -2912,7 +2984,8 @@ impl App {
     /// Open one tool's form in the palette with some fields filled in.
     fn open_tool_form(&mut self, tool: &str, prefill: &[(&str, String)]) {
         let Some(t) = tools().into_iter().find(|t| t["name"] == tool) else {
-            self.toasts.err(format!("Unknown tool {tool}"));
+            self.toasts
+                .err(trf("Unknown tool {tool}", &[("tool", &tool)]));
             return;
         };
         self.palette.prefill = prefill
@@ -2931,14 +3004,16 @@ impl App {
                 self.toasts.ok(format!("{tool}: {out}"));
                 self.reload_projects();
             }
-            Err(e) => self.toasts.err(format!("{tool} failed: {e}")),
+            Err(e) => self
+                .toasts
+                .err(trf("{tool} failed: {e}", &[("tool", &tool), ("e", &e)])),
         }
     }
 
     /// File > Export Issues as CSV.
     fn export_csv(&mut self) {
         let Some(project) = self.selected_project.clone() else {
-            self.toasts.err("Select a project first");
+            self.toasts.err(tr("Select a project first"));
             return;
         };
         let issues: Vec<&Issue> = self
@@ -2954,33 +3029,32 @@ impl App {
             return;
         };
         match std::fs::write(&path, issues_csv(&issues)) {
-            Ok(()) => self.toasts.ok(format!(
-                "Exported {} issues to {}",
-                issues.len(),
-                path.display()
+            Ok(()) => self.toasts.ok(trf(
+                "Exported {issues} issues to {path}",
+                &[("issues", &issues.len()), ("path", &path.display())],
             )),
-            Err(e) => self.toasts.err(format!("Export failed: {e}")),
+            Err(e) => self.toasts.err(trf("Export failed: {e}", &[("e", &e)])),
         }
     }
 }
 
 fn status_label(s: Status) -> &'static str {
     match s {
-        Status::Backlog => "Backlog",
-        Status::Todo => "To Do",
-        Status::InProgress => "In Progress",
-        Status::InReview => "In Review",
-        Status::Done => "Done",
-        Status::Canceled => "Canceled",
+        Status::Backlog => tr("Backlog"),
+        Status::Todo => tr("To Do"),
+        Status::InProgress => tr("In Progress"),
+        Status::InReview => tr("In Review"),
+        Status::Done => tr("Done"),
+        Status::Canceled => tr("Canceled"),
     }
 }
 
 fn priority_label(p: Priority) -> &'static str {
     match p {
-        Priority::Urgent => "Urgent",
-        Priority::High => "High",
-        Priority::Medium => "Medium",
-        Priority::Low => "Low",
+        Priority::Urgent => tr("Urgent"),
+        Priority::High => tr("High"),
+        Priority::Medium => tr("Medium"),
+        Priority::Low => tr("Low"),
     }
 }
 
@@ -3026,6 +3100,7 @@ impl eframe::App for App {
 
 impl App {
     fn render_body(&mut self, ui: &mut egui::Ui, standalone: bool) {
+        craft_biz_ui::catalog::set_german(self.settings.lang != "en");
         let ctx = ui.ctx().clone();
         if standalone {
             self.paint_menu(ui);
@@ -3078,7 +3153,7 @@ impl App {
                     SignalAction::DrainAll => {
                         let _ = dispatch(&mut self.ctx, Command::InboxDrain);
                         self.reload_active_data();
-                        self.toasts.ok("Applied incoming bus signals");
+                        self.toasts.ok(tr("Applied incoming bus signals"));
                     }
                     SignalAction::Retry(id) => {
                         let _ = self.ctx.bus.retry(APP_NAME, &id);
@@ -3118,7 +3193,8 @@ impl App {
                     match dispatch(&mut self.ctx, cmd) {
                         Ok(_) => {
                             self.palette.close();
-                            self.toasts.ok(format!("Executed {tool_name}"));
+                            self.toasts
+                                .ok(trf("Executed {tool_name}", &[("tool_name", &tool_name)]));
                             self.reload_projects();
                         }
                         Err(e) => {
@@ -3126,7 +3202,7 @@ impl App {
                         }
                     }
                 } else {
-                    self.palette.fail("Could not parse tool command".into());
+                    self.palette.fail(tr("Could not parse tool command").into());
                 }
             }
         }
@@ -3181,6 +3257,39 @@ pub fn smoke_menus() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Text that reads the same in German, so it needs no catalog entry.
+    const SAME_IN_GERMAN: &[&str] = &["Backlog", "Status", "Story Points:", "Labels:", "Status:"];
+
+    #[test]
+    fn german_catalog_is_clean_and_covers_every_looked_up_text() -> Result<(), String> {
+        if !DE.problems().is_empty() {
+            return Err(format!("de.tsv: {:?}", DE.problems()));
+        }
+        let code = include_str!("lib.rs");
+        let code = code.split("#[cfg(test)]").next().unwrap_or(code);
+        let mut missing = Vec::new();
+        for call in ["tr(\"", "trf(\""] {
+            for (i, _) in code.match_indices(call) {
+                // `push_str("` and the like end in `tr("` too: skip them.
+                let before = code[..i].chars().next_back();
+                if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                    continue;
+                }
+                let rest = &code[i + call.len()..];
+                let Some(end) = rest.find('"') else { continue };
+                let en = &rest[..end];
+                if !DE.has(en) && !SAME_IN_GERMAN.contains(&en) {
+                    missing.push(en.to_string());
+                }
+            }
+        }
+        if missing.is_empty() {
+            Ok(())
+        } else {
+            Err(format!("no German for: {missing:?}"))
+        }
+    }
 
     #[test]
     fn test_tones() {
