@@ -1,3 +1,97 @@
+# TaskCraft Help
+
+## Get Started
+
+TaskCraft is an issue tracker for a team of one to ten people: projects, issues with keys like
+`BC-7`, blockers, milestones, epics and a Kanban board, with commits linked from git. All
+projects live in one local database that saves every change at once.
+
+### First steps
+
+1. **Start the window** with `start.bat` (or `.\start.ps1`) and press Demo Seed to look around.
+2. **Create a project** with + New: a short key, a name and optionally its git repo.
+3. **Add issues** with + New Issue, or `+` on a board column.
+4. **Drag cards** across the board from Backlog to Done; a blocked card refuses to move.
+5. **Link commits**: Git Sync, then Scan Git Commits; `closes BC-12` in a commit closes the issue.
+
+## Functions
+
+- **Projects and issues** with status, priority, points, labels, assignee, due date.
+- **Blockers** (`blocks` links without cycles), plus `relates_to` and `duplicates`.
+- **Milestones** with progress and a burn-up view.
+- **Epics, stories, subtasks** with a points rollup.
+- **Comments, @mentions and watchers.**
+- **Git sync**: reads `git log` and links commits; `closes`, `fixes`, `resolves` finish issues.
+- **Inbox** for issues from DeskCraft and ContractCraft and capacity from TeamCraft.
+- **Views**: Kanban Board, Issues Table (CSV export), Milestones, Git Sync, Activity Log.
+
+## Usage (GUI, CLI & MCP)
+
+### In the window
+
+Pick a project at the top, then Kanban Board, Issues Table, Milestones, Git Sync or Activity
+Log. Click a card to edit it in the inspector. Ctrl+K runs any tool through a form.
+
+### CLI
+
+```powershell
+taskcraft new BC "Fix CSV export" --priority high --labels bug,export
+taskcraft move BC-5 in_progress
+taskcraft board BC
+```
+
+Add `--json` for machine-readable output; `taskcraft <command> --help` lists all options.
+
+### MCP
+
+`taskcraft mcp` (or `.\start.ps1 -Mcp`) serves every command as a tool (`task_issue_create`,
+`task_issue_move`, `task_board`, `task_git_sync` and the rest; full list in `docs/TOOLS.md`).
+Agent changes appear in the history with the actor `agent`.
+
+## Tips & Tricks
+
+- Put the issue key in your commit messages; Git Sync links them.
+- Use `--force` to move a blocked issue only when you mean it; it is recorded.
+- Group work under an epic to see points and percent done in one place.
+- Lanes by priority or assignee keep a busy board readable.
+- `taskcraft list` shows unfinished issues, urgent first.
+
+## Common Pitfalls & Safety
+
+- **Git is read-only**: TaskCraft never writes to a repo. Git sync only reads repos inside the
+  folders allowed with `--allow-path` (always required over MCP).
+- **A `closes` commit finishes the issue** unless it is blocked; check before you push such a
+  message.
+- **Undo and Redo do nothing yet**; the Edit menu says so.
+- **Only the author can edit or delete a comment**; deleted comments stay in the history.
+- **Keys are never reused**; a deleted or canceled issue keeps its number.
+- **One database file**: `%LOCALAPPDATA%\taskcraft\taskcraft.db` (or `TASKCRAFT_DB`).
+
+## Planned Extensions
+
+Open items in `docs/TIERED_PLAN.md` (as of 2026-12-13):
+
+- Undo and redo, skills, and a chat panel (Ctrl+J).
+- Attachments as file references, a "My work" view, issue templates, custom fields, saved
+  views.
+- Sprints planned against TeamCraft capacity, with burndown and velocity.
+- Importers from Jira, Linear, Asana, Trello, ClickUp and GitHub, and `.ics` and PDF reports.
+
+## Other Crafts
+
+- **DeskCraft** escalations become `[Support]` issues.
+- **ContractCraft** notice deadlines become `[Contract]` issues.
+- **TeamCraft** capacity per week shows in `taskcraft status`.
+- **Task requests** (`task.requested`) from SMBCraft workflows, BillCraft refunds and DealCraft
+  arrive as issues.
+- StockCraft sends `stock.low` and reorder requests here, but TaskCraft does not apply those
+  events yet (as of 2026-12-13).
+- `taskcraft inbox-drain` (or the bus dock) applies them.
+
+## Reference
+
+The task guide that follows was the whole of this file before 2026-12-13 and is kept as it was.
+
 # taskcraft help
 
 Local-first replacement for Linear, Jira, Asana, and GitHub Projects for small teams (1-10 people). Combines a native egui 0.37 desktop workstation, FastMCP stdio server, and CLI on top of an embedded SQLite database.
