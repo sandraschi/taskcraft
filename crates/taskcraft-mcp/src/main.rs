@@ -19,7 +19,7 @@ const AFTER_HELP: &str = "Typical day:
   taskcraft new BC \"Fix CSV export\" --priority high --labels bug --estimate 2
   taskcraft link BC-4 blocks BC-5
   taskcraft move BC-5 in_progress              # refused while blocked; --force overrides
-  taskcraft git-sync BC --allow-path D:\\Dev\\repos\\buchcraft
+  taskcraft git-sync BC --allow-path ..\\buchcraft
   taskcraft inbox-drain                        # escalations, contract deadlines, capacity
 See HELP.md for workflows and docs/TOOLS.md for every MCP tool.";
 
