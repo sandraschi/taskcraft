@@ -1,14 +1,28 @@
-# taskcraft v0.1.4
+# TaskCraft v0.2.0
 
-Local issue tracker bound to git refs. Windows x64.
+**Pre-release**, because the README has no Implemented / Partial / Planned feature matrix yet.
 
-## Downloads
-
-- `taskcraft-app.exe`: the desktop window.
-- `taskcraft.exe`: CLI and MCP server.
-- `taskcraft-0.1.4-setup.exe`: per-user installer.
-- `taskcraft-v0.1.4.mcpb`: MCP bundle.
+Changes since v0.1.4.
 
 ## What is new
 
-- The window menu is File, Edit, View, Window, and Help. View switches the five screens. `--smoke` checks the menu.
+- Epics, stories and subtasks, with progress rolled up to the parent.
+- Comments, @mentions and watchers.
+- German throughout the app window.
+- Insert, Modify and Commands menus, and File > Export Issues as CSV.
+- Accepts `task.requested` events from any craft.
+- The database is upgraded when first opened (schema v2). A copy is saved beside it as `<db>.v1.bak`. Older versions cannot open the upgraded file.
+- Shared window library updated to craft-biz v0.3.7.
+- MIT and Apache-2.0 licence files; the source builds from a fresh clone, without a craft-biz checkout beside it.
+- Installer: asks you to close a running app before installing or uninstalling.
+
+## Downloads (Windows x64)
+
+- `taskcraft-0.2.0-setup.exe`: installer for your user account, no admin rights needed.
+- `taskcraft.exe`: the desktop window.
+- `taskcraft-cli.exe`: command line and MCP server.
+- `taskcraft-v0.2.0.mcpb`: extension for Claude Desktop.
+- `taskcraft-0.2.0-windows-x64-portable.zip`: the same programs in one folder.
+- `SHA256SUMS.txt`: checksums.
+
+The files are not code-signed. If Windows SmartScreen warns, choose More info > Run anyway.

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-22
+
+- Shared window library updated to craft-biz v0.3.7.
+- MIT and Apache-2.0 licence files; the source builds from a fresh clone, without a craft-biz checkout beside it.
+- Installer: asks you to close a running app before installing or uninstalling.
 
 - German throughout the app window: toolbar, navigation, filters, board columns and lanes, the issues table, milestones, git sync, the inspector, the dialogs and every toast come from `crates/taskcraft-app/i18n/de.tsv` (English-keyed, craft-i18n format) through `craft_biz_ui::catalog`. New `TaskCraftApp::set_lang_de` so SMBCraft can pass its language in. A test fails when a looked-up text has no German entry. The repository-path hint no longer shows a machine-specific `D:/Dev/repos` path.
 - Epics, stories and subtasks (Tier 5). Issues have a kind (epic, story, task, bug, subtask) and an optional parent in the same project. `task_issue_reparent` / `taskcraft reparent BC-7 BC-11` (or `--detach`); `--kind` and `--parent` on `new`, `--kind` on `update`. Cycles, epics with a parent, anything under a subtask and cross-project parents are refused.

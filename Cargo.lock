@@ -3192,7 +3192,7 @@ dependencies = [
 
 [[package]]
 name = "taskcraft-app"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "clap",
@@ -3210,7 +3210,7 @@ dependencies = [
 
 [[package]]
 name = "taskcraft-core"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "craft-biz",
@@ -3221,7 +3221,7 @@ dependencies = [
 
 [[package]]
 name = "taskcraft-mcp"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "clap",
  "craft-biz",
@@ -3232,7 +3232,7 @@ dependencies = [
 
 [[package]]
 name = "taskcraft-store"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "rusqlite",
