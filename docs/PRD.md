@@ -2,7 +2,7 @@
 
 ## Part 1: What TaskCraft Is (For Founders & Friends)
 
-Small teams of one to ten people need a clear shared to-do list that connects everyday business work — like filing an employee registration, fixing a customer bug, or shipping a release — without drowning in complex enterprise project-management boards.
+Small teams of one to ten people need a clear shared to-do list that connects everyday business work - like filing an employee registration, fixing a customer bug, or shipping a release - without drowning in complex enterprise project-management boards.
 
 **TaskCraft** is a fast, local-first task and issue tracker designed for small teams. You organize work by project and priority, link engineering tasks directly to code commits, and automatically receive incoming action items from your other backoffice apps (like first-30-days founding tasks from SetupCraft or customer bugs escalated from DeskCraft).
 
