@@ -95,7 +95,13 @@ pub fn parse_log(raw: &str) -> Vec<GitCommit> {
 /// Read up to `max` commits (newest first) from the repo at `path`.
 pub fn read_log(path: &Path, max: usize) -> Result<Vec<GitCommit>, String> {
     let n = max.clamp(1, 5000).to_string();
-    let out = Command::new("git")
+    let mut cmd = Command::new("git");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let out = cmd
         .arg("-C")
         .arg(path)
         .args([
