@@ -1,10 +1,14 @@
-# TaskCraft v0.2.0
+# TaskCraft v0.2.1
 
 **Pre-release**, because the README has no Implemented / Partial / Planned feature matrix yet.
 
-Changes since v0.1.4.
+## New in 0.2.1
 
-## What is new
+- The programs start on a Windows without the Visual C++ runtime. Before, they needed `VCRUNTIME140.dll` and did not start on a fresh Windows.
+- No black console window beside the app, and none flashes up when it reads a git log.
+- A saved zoom is applied once the window has its size.
+
+## New in 0.2.0
 
 - Epics, stories and subtasks, with progress rolled up to the parent.
 - Comments, @mentions and watchers.
@@ -18,11 +22,11 @@ Changes since v0.1.4.
 
 ## Downloads (Windows x64)
 
-- `taskcraft-0.2.0-setup.exe`: installer for your user account, no admin rights needed.
+- `taskcraft-0.2.1-setup.exe`: installer for your user account, no admin rights needed.
 - `taskcraft.exe`: the desktop window.
 - `taskcraft-cli.exe`: command line and MCP server.
-- `taskcraft-v0.2.0.mcpb`: extension for Claude Desktop.
-- `taskcraft-0.2.0-windows-x64-portable.zip`: the same programs in one folder.
+- `taskcraft-v0.2.1.mcpb`: extension for Claude Desktop.
+- `taskcraft-0.2.1-windows-x64-portable.zip`: the same programs in one folder.
 - `SHA256SUMS.txt`: checksums.
 
 The files are not code-signed. If Windows SmartScreen warns, choose More info > Run anyway.

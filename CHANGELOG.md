@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-12-31
+
+- Fixed: The programs start on a Windows without the Visual C++ runtime. Before, they needed `VCRUNTIME140.dll` and did not start on a fresh Windows.
+- Fixed: No black console window beside the app, and none flashes up when it reads a git log.
+- Shared window library updated to craft-biz v0.3.13: A saved zoom is applied once the window has its size.
+
 ## 0.2.0 - 2026-12-22
 
 - Shared window library updated to craft-biz v0.3.7.
