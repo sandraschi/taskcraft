@@ -1065,35 +1065,34 @@ impl TaskCraftApp {
                 ui.separator();
                 shell::nav_caption(ui, tr("Quick Switch"));
 
-                // The two footer lines below keep their place in a low window.
-                let list_height = (ui.available_height() - 44.0).clamp(24.0, 200.0);
-                ScrollArea::vertical()
-                    .max_height(list_height)
-                    .show(ui, |ui| {
-                        for p in &projects {
-                            let is_active = selected_project_key.as_deref() == Some(&p.key);
-                            if ui
-                                .selectable_label(is_active, format!("{}: {}", p.key, p.name))
-                                .clicked()
-                            {
-                                switch_project = Some(p.key.clone());
-                            }
+                ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
+                    for p in &projects {
+                        let is_active = selected_project_key.as_deref() == Some(&p.key);
+                        if ui
+                            .selectable_label(is_active, format!("{}: {}", p.key, p.name))
+                            .clicked()
+                        {
+                            switch_project = Some(p.key.clone());
                         }
-                    });
-
-                ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                    ui.label(
-                        RichText::new(trf("Actor: {actor}", &[("actor", &self.ctx.actor)]))
-                            .color(t.text_weak)
-                            .size(11.5),
-                    );
-                    let db_line = format!("DB: {}", self.db_path.display());
-                    ui.add(
-                        egui::Label::new(RichText::new(&db_line).color(t.text_weak).size(10.5))
-                            .truncate(),
-                    )
-                    .on_hover_text(&db_line);
+                    }
                 });
+
+                // In a low window the list needs the room, so the two footer lines stay out.
+                if ui.available_height() >= 40.0 {
+                    ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
+                        ui.label(
+                            RichText::new(trf("Actor: {actor}", &[("actor", &self.ctx.actor)]))
+                                .color(t.text_weak)
+                                .size(11.5),
+                        );
+                        let db_line = format!("DB: {}", self.db_path.display());
+                        ui.add(
+                            egui::Label::new(RichText::new(&db_line).color(t.text_weak).size(10.5))
+                                .truncate(),
+                        )
+                        .on_hover_text(&db_line);
+                    });
+                }
             });
 
         if let Some(p) = switch_project {
