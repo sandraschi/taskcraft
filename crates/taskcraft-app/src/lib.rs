@@ -1065,17 +1065,21 @@ impl TaskCraftApp {
                 ui.separator();
                 shell::nav_caption(ui, tr("Quick Switch"));
 
-                ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
-                    for p in &projects {
-                        let is_active = selected_project_key.as_deref() == Some(&p.key);
-                        if ui
-                            .selectable_label(is_active, format!("{}: {}", p.key, p.name))
-                            .clicked()
-                        {
-                            switch_project = Some(p.key.clone());
+                // The two footer lines below keep their place in a low window.
+                let list_height = (ui.available_height() - 44.0).clamp(24.0, 200.0);
+                ScrollArea::vertical()
+                    .max_height(list_height)
+                    .show(ui, |ui| {
+                        for p in &projects {
+                            let is_active = selected_project_key.as_deref() == Some(&p.key);
+                            if ui
+                                .selectable_label(is_active, format!("{}: {}", p.key, p.name))
+                                .clicked()
+                            {
+                                switch_project = Some(p.key.clone());
+                            }
                         }
-                    }
-                });
+                    });
 
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                     ui.label(
@@ -1083,11 +1087,12 @@ impl TaskCraftApp {
                             .color(t.text_weak)
                             .size(11.5),
                     );
-                    ui.label(
-                        RichText::new(format!("DB: {}", self.db_path.display()))
-                            .color(t.text_weak)
-                            .size(10.5),
-                    );
+                    let db_line = format!("DB: {}", self.db_path.display());
+                    ui.add(
+                        egui::Label::new(RichText::new(&db_line).color(t.text_weak).size(10.5))
+                            .truncate(),
+                    )
+                    .on_hover_text(&db_line);
                 });
             });
 
@@ -1266,15 +1271,18 @@ impl TaskCraftApp {
                 self.filter_status = None;
             }
 
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(
-                    RichText::new(trf(
-                        "Showing {cards} cards",
-                        &[("cards", &self.cards.len())],
-                    ))
-                    .color(theme::current(ui.ctx()).text_weak),
-                );
-            });
+            // The status bar shows the count too, so a narrow toolbar leaves it out.
+            if ui.available_width() >= 170.0 {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        RichText::new(trf(
+                            "Showing {cards} cards",
+                            &[("cards", &self.cards.len())],
+                        ))
+                        .color(theme::current(ui.ctx()).text_weak),
+                    );
+                });
+            }
         });
 
         self.rebuild_cards();
