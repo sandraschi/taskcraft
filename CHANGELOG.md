@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 - 2026-12-31
+
+- Fixed: Copy and paste work with other programs, and web links open in the browser. Before, neither did. Languages such as Japanese and Chinese show up properly.
+
 ## 0.2.1 - 2026-12-31
 
 - Fixed: The programs start on a Windows without the Visual C++ runtime. Before, they needed `VCRUNTIME140.dll` and did not start on a fresh Windows.
